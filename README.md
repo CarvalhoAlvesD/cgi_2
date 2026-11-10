@@ -136,7 +136,7 @@ startup code has one, and the traversal; extend it as you need.
 - Each node stores a scale, three rotations (around $X$, $Y$ and $Z$, in
   degrees) and a translation, applied to a point $P$ in the order
 
-  $$ T \cdot R_z \cdot R_y \cdot R_x \cdot S \cdot P $$
+   $`T \cdot R_z \cdot R_y \cdot R_x \cdot S \cdot P`$
 
 - Nodes have **names**, so that the program can find them (to change a joint
   angle from a key, for example) without knowing where they are in the
@@ -455,7 +455,7 @@ the projection is isometric; equal for two, dimetric; otherwise, trimetric.
   new parent. The new transformation $T$ must keep the rock exactly where it
   was in the world:
 
-  $$ M_{\mathrm{world}}(\text{tool}) \cdot T = M_{\mathrm{world}}(\text{rock}) \quad\Longrightarrow\quad T = M_{\mathrm{world}}(\text{tool})^{-1} \cdot M_{\mathrm{world}}(\text{rock}) $$
+  $`M_{\mathrm{world}}(\text{tool}) \cdot T = M_{\mathrm{world}}(\text{rock}) \quad\Longrightarrow\quad T = M_{\mathrm{world}}(\text{tool})^{-1} \cdot M_{\mathrm{world}}(\text{rock})`$
 
   $T$ is no longer, in general, a combination of the five fields of a node,
   so let a node store a full matrix instead when it has one. Dropping uses
@@ -464,7 +464,7 @@ the projection is isometric; equal for two, dimetric; otherwise, trimetric.
   released outside the bin falls to the ground, with a simple Euler
   integration of its height and vertical speed:
 
-  $$ v_i = v_{i-1} + g\, \Delta t \qquad y_i = y_{i-1} - v_i\, \Delta t $$
+  $`v_i = v_{i-1} + g\, \Delta t \qquad y_i = y_{i-1} - v_i\, \Delta t`$
 
 - **Turning the fourth view with the mouse.** Click on the fourth view and
   drag to change $\theta$ (moving across) and $\gamma$ (moving up and down),
