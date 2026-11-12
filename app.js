@@ -31,13 +31,14 @@ let zoom = 3;           // half the height of the view, in world units
 
 function build_scene() {
     return node("root", {}, [
-        leaf("tile", "cube", [0.6, 0.45, 0.35, 1], { t: [0, -0.05, 0], s: [4, 0.1, 4] }),
-        node("turret", { t: [0, 0, 0] }, [
-            leaf("base", "cylinder", [0.8, 0.8, 0.8, 1], { t: [0, 0.25, 0], s: [0.6, 0.5, 0.6] }),
-            node("arm", { t: [0, 0.5, 0], r: [0, 0, 30] }, [
-                leaf("upper arm", "cube", [0.9, 0.6, 0.1, 1], { t: [0.6, 0, 0], s: [1.2, 0.15, 0.15] })
-            ])
+        leaf("tile", "cube", [0.6, 0.45, 0.35, 1], { t: [0, -0.05, 0], s: [10, 0.1, 10] }),
+        node("rover",{t: [0,1,0]}, [
+        node("body", { t: [0, 1, 0] }, [
+            leaf("base", "cube", [1, 0, 0, 0.2], {  s: [2.5, 0.5, 1.5] }),
+            leaf("FLW", "sphere", [0, 0, 0, 1], {s: [0.5,0.5,0.5], t: [1,0,0.75]})
         ])
+        ])
+        
     ]);
 }
 
@@ -108,6 +109,7 @@ function setup(shaders) {
     PYRAMID.init(gl);
     TORUS.init(gl);
 
+
     scene = build_scene();
     console.log("Primitives in the scene: " + count_primitives(scene));
 
@@ -155,3 +157,4 @@ function animate(time) {
 }
 
 loadShadersFromURLS(["flat.vert", "flat.frag"]).then(shaders => setup(shaders));
+
