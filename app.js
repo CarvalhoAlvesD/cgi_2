@@ -23,22 +23,38 @@ let scene;
 let zoom = 3;           // half the height of the view, in world units
 
 
-// ---------------------------------------------------------------------------
-// The scene. An example only, to show how a graph is built: a tile of
-// ground and a small turret with an arm, which keys q and e turn. Replace it
-// with the ground, the rocks and the rover.
-// ---------------------------------------------------------------------------
+function build_ground() {
+    const tiles = [];
+    const tile_size = 2;
+    const half_count = 10;
+
+    const light = [0.76, 0.58, 0.42, 1.0];
+    const dark  = [0.58, 0.41, 0.28, 1.0];
+
+    for (let i = -half_count; i < half_count; i++) {
+        for (let j = -half_count; j < half_count; j++) {
+            const is_even = (i + j) % 2 == 0;
+            const color = is_even ? light : dark;
+            const x = (i + 0.5) * tile_size;
+            const z = (j + 0.5) * tile_size;
+            tiles.push(
+                leaf(`tile_${i}_${j}`, "cube", color, {
+                    t: [x, -0.05, z],
+                    s: [tile_size, 0.1, tile_size]
+                })
+            )
+        }
+    }
+
+    return node("ground", {}, tiles);
+}
 
 function build_scene() {
     return node("root", {}, [
-        leaf("tile", "cube", [0.6, 0.45, 0.35, 1], { t: [0, -0.05, 0], s: [4, 0.1, 4] }),
-        node("turret", { t: [0, 0, 0] }, [
-            leaf("base", "cylinder", [0.8, 0.8, 0.8, 1], { t: [0, 0.25, 0], s: [0.6, 0.5, 0.6] }),
-            node("arm", { t: [0, 0.5, 0], r: [0, 0, 30] }, [
-                leaf("upper arm", "cube", [0.9, 0.6, 0.1, 1], { t: [0.6, 0, 0], s: [1.2, 0.15, 0.15] })
-            ])
-        ])
-    ]);
+        build_ground(),
+        //build_rocks(),
+        //build_rover()
+    ])
 }
 
 
