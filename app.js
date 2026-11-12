@@ -22,6 +22,11 @@ const PRIMITIVES = { cube: CUBE, sphere: SPHERE, cylinder: CYLINDER, pyramid: PY
 let scene;
 let zoom = 3;           // half the height of the view, in world units
 
+let rotationW = 0;
+
+let turningSpeed = 15;
+let turningAngle = 0;
+
 
 // ---------------------------------------------------------------------------
 // The scene. An example only, to show how a graph is built: a tile of
@@ -33,35 +38,38 @@ function build_scene() {
     return node("root", {}, [
         leaf("tile", "cube", [0.6, 0.45, 0.35, 1], { t: [0, -0.05, 0], s: [10, 0.1, 10] }),
         node("rover",{t: [0,1,0]}, [
-        node("body", { t: [0, 1, 0] }, [
-            leaf("base", "cube", [0.9, 0.9, 0.9, 1], {  s: [2.5, 0.5, 1.5] }),
-            node("FRW",{t: [1.1,-0.2,0.75], r:[90,0,0]},[
-                leaf("FRW", "cylinder", [0, 0, 0, 1], {s: [0.5,0.1,0.5]},  ),
-                leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-            ]),
-            node("FLW",{t: [1.1,-0.2,-0.75], r:[90,0,0]},[
-                leaf("FRW", "cylinder", [0, 0, 0, 1], {s: [0.5,0.1,0.5]},  ),
-                leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-            ]),
-            node("MRW",{t: [0,-0.2,0.75], r:[90,0,0]},[
-                leaf("FRW", "cylinder", [0, 0, 0, 1], {s: [0.5,0.1,0.5]},  ),
-                leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-            ]),
-            node("MLW",{t: [0,-0.2,-0.75], r:[90,0,0]},[
-                leaf("FRW", "cylinder", [0, 0, 0, 1], {s: [0.5,0.1,0.5]},  ),
-                leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-            ]),
-            node("BRW",{t: [-1.1,-0.2,0.75], r:[90,0,0]},[
-                leaf("FRW", "cylinder", [0, 0, 0, 1], {s: [0.5,0.1,0.5]},  ),
-                leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-            ]),
-            node("BLW",{t: [-1.1,-0.2,-0.75], r:[90,0,0]},[
-                leaf("FRW", "cylinder", [0, 0, 0, 1], {s: [0.5,0.1,0.5]},  ),
-                leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-            ]),
- 
+            node("body", { t: [0, 1, 0] }, [
+                leaf("base", "cube", [0.9, 0.9, 0.9, 1], {  s: [2.5, 0.5, 1.5] }),
+                node("wheels",{r:[0,0,rotationW]}, [
+                    node("turningW",{r: [0,turningAngle,0]} ,[
+                        node("FRW",{t: [1.25,-0.2,0.75], r:[90,0,0]},[
+                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [0.5,0.12,0.5]},  ),
+                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                        ]),
+                        node("FLW",{t: [1.25,-0.2,-0.75], r:[90,0,0]},[
+                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [0.5,0.12,0.5]},  ),
+                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                        ]),
+                        node("BRW",{t: [-1.25,-0.2,0.75], r:[90,0,0]},[
+                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [0.5,0.12,0.5]},  ),
+                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                        ]),
+                        node("BLW",{t: [-1.25,-0.2,-0.75], r:[90,0,0]},[
+                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [0.5,0.12,0.5]},  ),
+                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                        ])
+                    ]),
+                    node("MRW",{t: [0,-0.2,0.75], r:[90,0,0]},[
+                        leaf("W", "cylinder", [0, 0, 0, 1], {s: [0.5,0.12,0.5]},  ),
+                        leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                    ]),
+                    node("MLW",{t: [0,-0.2,-0.75], r:[90,0,0]},[
+                        leaf("W", "cylinder", [0, 0, 0, 1], {s: [0.5,0.12,0.5]},  ),
+                        leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                    ])
+                ])
+            ])
 
-        ])
         ])
         
     ]);
@@ -83,6 +91,7 @@ function on_key(key) {
             break;
         case ' ':       // wireframe / solid / both
             break;
+       
     }
 }
 
@@ -93,9 +102,31 @@ function on_wheel(dy) {
 
 // dt: seconds since the last frame
 function update(dt) {
-    const turret = find(scene, "turret");
-    if (held.has('q')) turret.transform.rotation[1] += 45 * dt;
-    if (held.has('e')) turret.transform.rotation[1] -= 45 * dt;
+    const frw = find(scene, "FRW");
+    const flw = find(scene, "FLW");
+    const brw = find(scene, "BRW");
+    const blw = find(scene, "BLW");
+
+    if (held.has('a')){ 
+        if(turningAngle < 45){
+            frw.transform.rotation[1] += turningSpeed * dt ;
+            flw.transform.rotation[1] += turningSpeed * dt ;
+            brw.transform.rotation[1] -= turningSpeed * dt ;
+            blw.transform.rotation[1] -= turningSpeed * dt ;
+            turningAngle += turningSpeed * dt;
+        }
+
+    }
+    if (held.has('d')){
+         if(turningAngle > -45){
+            frw.transform.rotation[1] -= turningSpeed * dt ;
+            flw.transform.rotation[1] -= turningSpeed * dt ;
+            brw.transform.rotation[1] += turningSpeed * dt ;
+            blw.transform.rotation[1] += turningSpeed * dt ;
+            turningAngle -= turningSpeed * dt;
+        }
+
+    }
 }
 
 
