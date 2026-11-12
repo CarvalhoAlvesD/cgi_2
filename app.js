@@ -124,6 +124,7 @@ function setup(shaders) {
     PYRAMID.init(gl);
     TORUS.init(gl);
 
+
     scene = build_scene();
     console.log("Primitives in the scene: " + count_primitives(scene));
 
@@ -171,3 +172,4 @@ function animate(time) {
 }
 
 loadShadersFromURLS(["flat.vert", "flat.frag"]).then(shaders => setup(shaders));
+
