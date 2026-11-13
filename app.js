@@ -22,6 +22,14 @@ const PRIMITIVES = { cube: CUBE, sphere: SPHERE, cylinder: CYLINDER, pyramid: PY
 let scene;
 let zoom = 3;           // half the height of the view, in world units
 
+let rotationW = 0;
+
+let turningSpeed = 15;
+let turningAngle = 0;
+
+let wd = 0.5;
+let speed = 1;
+
 
 function build_ground() {
     const tiles = [];
@@ -51,49 +59,76 @@ function build_ground() {
 
 function build_scene() {
     return node("root", {}, [
-        build_ground(),
-        //build_rocks(),
-<<<<<<< Updated upstream
-        //build_rover()
-=======
-       // build_rover(),
         node("rover",{t: [0,1,0]}, [
             node("body", { t: [0, 1, 0] }, [
                 leaf("base", "cube", [0.9, 0.9, 0.9, 1], {  s: [2.5, 0.5, 1.5] }),
-                node("wheels",{r:[0,0,rotationW]}, [
-                    node("turningW",{r: [0,turningAngle,0]} ,[
-                        node("FRW",{t: [1.25,-0.2,0.75], r:[90,0,0]},[
-                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-                        ]),
-                        node("FLW",{t: [1.25,-0.2,-0.75], r:[90,0,0]},[
-                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-                        ]),
-                        node("BRW",{t: [-1.25,-0.2,0.75], r:[90,0,0]},[
-                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-                        ]),
-                        node("BLW",{t: [-1.25,-0.2,-0.75], r:[90,0,0]},[
-                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                node("wheels", {r:[0,0,rotationW]}, [
+                    // FRONT RIGHT
+                    node("FRW", {t:[1.25,-0.2,0.75], r:[90,0,0]}, [
+                        node("FRW_spin", {}, [
+                            leaf("frwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
                         ])
                     ]),
-                    node("MRW",{t: [0,-0.2,0.75], r:[90,0,0]},[
-                        leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                        leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                    // FRONT LEFT
+                    node("FLW", {t:[1.25,-0.2,-0.75], r:[90,0,0]}, [
+                        node("FLW_spin", {}, [
+                            leaf("flwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
                     ]),
-                    node("MLW",{t: [0,-0.2,-0.75], r:[90,0,0]},[
-                        leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                        leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                    // BACK RIGHT
+                    node("BRW", {t:[-1.25,-0.2,0.75], r:[90,0,0]}, [
+                        node("BRW_spin", {}, [
+                            leaf("brwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
+                    ]),
+                    // BACK LEFT
+                    node("BLW", {t:[-1.25,-0.2,-0.75], r:[90,0,0]}, [
+                        node("BLW_spin", {}, [
+                            leaf("blwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
+                    ]),
+                    // MIDDLE RIGHT
+                    node("MRW", {t:[0,-0.2,0.75], r:[90,0,0]}, [
+                        node("MRW_spin", {}, [
+                            leaf("mrwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
+                    ]),
+                    // MIDDLE LEFT
+                    node("MLW", {t:[0,-0.2,-0.75], r:[90,0,0]}, [
+                        node("MLW_spin", {}, [
+                            leaf("mlwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
                     ])
+
                 ])
             ])
 
         ]),
->>>>>>> Stashed changes
+        
+    build_ground()
+        //build_rocks(),
+        //build_rover()
     ])
 }
+
 
 
 // ---------------------------------------------------------------------------
@@ -111,6 +146,7 @@ function on_key(key) {
             break;
         case ' ':       // wireframe / solid / both
             break;
+       
     }
 }
 
@@ -121,12 +157,166 @@ function on_wheel(dy) {
 
 // dt: seconds since the last frame
 function update(dt) {
-    const turret = find(scene, "turret");
-    if (held.has('q')) turret.transform.rotation[1] += 45 * dt;
-    if (held.has('e')) turret.transform.rotation[1] -= 45 * dt;
+    //for the rotation
+    const wheelNames = [
+    "FRW_spin",
+    "FLW_spin",
+    "MRW_spin",
+    "MLW_spin",
+    "BRW_spin",
+    "BLW_spin"
+    ];
+
+    const frw = find(scene, "FRW");
+    const flw = find(scene, "FLW");
+    const mrw = find(scene, "MRW");
+    const mlw = find(scene, "MLW");
+    const brw = find(scene, "BRW");
+    const blw = find(scene, "BLW");
+    const body = find(scene, "body");
+    const rover = find(scene, "rover");
+    const wheelDelta = (speed * dt / (0.5 * wd)) * (180 / Math.PI);
+
+
+    if (held.has('a')){ 
+        if(turningAngle < 45){
+            frw.transform.rotation[1] += turningSpeed * dt ;
+            flw.transform.rotation[1] += turningSpeed * dt ;
+            brw.transform.rotation[1] -= turningSpeed * dt ;
+            blw.transform.rotation[1] -= turningSpeed * dt ;
+            turningAngle += turningSpeed * dt;
+        }
+
+    }
+    if (held.has('d')){
+         if(turningAngle > -45){
+            frw.transform.rotation[1] -= turningSpeed * dt ;
+            flw.transform.rotation[1] -= turningSpeed * dt ;
+            brw.transform.rotation[1] += turningSpeed * dt ;
+            blw.transform.rotation[1] += turningSpeed * dt ;
+            turningAngle -= turningSpeed * dt;
+        }
+    }
+
+    // --------------------------------
+    // 2. DRIVING
+    // --------------------------------
+
+    let direction = 0;
+
+    if (held.has('w')) direction += 1;
+    if (held.has('s')) direction -= 1;
+
+    const velocity = direction * speed;
+
+    if (direction == 0) return;
+
+    const distance = velocity * dt;
+
+
+ // --------------------------------
+// 3. ROTATING THE WHEELS
+// --------------------------------
+
+// Go through all six wheels.
+// Each wheel has a separate node responsible for its rotation.
+// This allows the wheels to spin independently of their steering.
+for (const name of wheelNames) {
+
+    // Find the spinning node of the current wheel in the scene graph.
+    // We use the name to identify which wheel we want to rotate.
+    const wheel = find(scene, name);
+
+    // Rotate the wheel around its local Y axis.
+    // We use the local axis because the wheel can also be steered.
+    // This means its spinning direction follows the orientation
+    // of its parent wheel node.
+    //
+    // wheelDelta represents how many degrees the wheel should rotate
+    // during the current frame.
+    wheel.transform.rotation[1] -= wheelDelta;
 }
 
 
+// --------------------------------
+// 4. TURNING THE ROVER
+// --------------------------------
+// This value represents the distance from the centre of the rover
+// to the front wheels, and is used to calculate the turning radius.
+const b = 1.25;
+
+
+// Convert the steering angle from degrees to radians.
+// turningAngle represents the angle of the wheels when steering.
+// We convert it because JavaScript's Math.tan() function
+// requires its angle to be expressed in radians.
+const delta = turningAngle * Math.PI / 180;
+
+
+// Calculate the angular velocity of the rover.
+//
+// Formula: omega = velocity * tan(delta) / b
+
+//
+// omega tells us how quickly the rover rotates when turning.
+// Its unit is radians per second.
+const omega = velocity * Math.tan(delta) / b;
+
+
+// Get the current orientation of the rover around the Y axis.
+// This angle is called YAW.
+//
+// Yaw represents the direction in which the rover is facing.
+// We convert it from degrees to radians because we will use
+// it in trigonometric functions such as Math.sin() and Math.cos().
+const yaw = rover.transform.rotation[1] * Math.PI / 180;
+
+
+// Calculate the approximate direction of the rover halfway
+// through the current frame.
+//
+// Since the rover is turning while moving, its orientation
+// changes during each frame.
+//
+// We use omega * dt / 2 to estimate the angle halfway through
+// that movement, resulting in smoother and more accurate movement.
+const middleYaw = yaw + omega * dt / 2;
+
+
+// Move the rover along the X axis.
+//
+// Math.cos(middleYaw) calculates the X component of the movement.
+// This means that the rover's movement in X depends on
+// the direction in which it is currently facing.
+rover.transform.translation[0] +=
+    distance * Math.cos(middleYaw);
+
+
+// Move the rover along the Z axis.
+//
+// Math.sin(middleYaw) calculates the Z component of the movement.
+// We use a negative sign because of the direction of our
+// coordinate system.
+//
+// Together, the X and Z calculations allow the rover to follow
+// a curved trajectory instead of always moving in a straight line.
+rover.transform.translation[2] -=
+    distance * Math.sin(middleYaw);
+
+
+// Rotate the entire rover around the Y axis.
+//
+// omega * dt calculates how much the rover should rotate
+// during the current frame, in radians.
+//
+// We convert that result into degrees because the scene graph
+// stores rotations in degrees.
+//
+// By updating rotation[1], the rover's body and wheels
+// change their overall orientation as the rover turns.
+rover.transform.rotation[1] +=
+    omega * dt * 180 / Math.PI;
+}
 // ---------------------------------------------------------------------------
 
 function resize() {
