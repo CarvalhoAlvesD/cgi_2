@@ -51,6 +51,9 @@ let turningAngle = 0;
 let wd = 0.5;
 let speed = 2;
 
+const GROUND_Y = 0.4;
+const GROUND_THICKNESS = 0.1;
+
 
 // ---------------------------------------------------------------------------
 // SCENE CONSTRUCTION
@@ -74,8 +77,8 @@ function build_ground() {
 
             tiles.push(
                 leaf(`tile_${i}_${j}`, "cube", color, {
-                    t: [x, 0.5, z],
-                    s: [tile_size, 0.1, tile_size]
+                    t: [x, GROUND_Y - GROUND_THICKNESS / 2, z],
+                    s: [tile_size, GROUND_THICKNESS, tile_size]
                 })
             );
         }
@@ -129,12 +132,42 @@ function build_wheels() {
     ]);
 }
 
+function build_rocks() {
+    const rocks = [];
+
+    const max_size = 0.12;
+    const min_size = 0.08;
+
+    const ground_top = 0.55;
+    const numberOfRocks = 40;
+
+    for (let i = 0; i < numberOfRocks; i++) {
+        const x = Math.random() * 40 - 20;
+        const z = Math.random() * 40 - 20;
+
+        const scale = min_size + Math.random() * max_size;
+        const rotation = Math.random() * 360;
+
+        rocks.push(
+            // id each rock for later interaction
+            leaf(`rock_${i}`, "sphere", [0.22, 0.22, 0.22, 1], {
+                t: [x, GROUND_Y + scale * 0.7, z],
+                r: [0, rotation, 0],
+                s: [scale, scale * 0.7, scale]
+            })
+        );
+    }
+
+    return node("rocks", {}, rocks);
+}
+
 
 function build_scene() {
     return node("root", {}, [
+        
 
         // ROVER
-        node("rover", { t: [0, 0, 0] }, [
+        node("rover", { t: [0, GROUND_Y, 0] }, [
 
             // BODY
             node("body", { t: [0, 1, 0] }, [
@@ -150,7 +183,9 @@ function build_scene() {
         ]),
 
         // ENVIRONMENT
-        build_ground()
+        build_ground(),
+        build_rocks()
+        
     ]);
 }
 
