@@ -53,7 +53,45 @@ function build_scene() {
     return node("root", {}, [
         build_ground(),
         //build_rocks(),
+<<<<<<< Updated upstream
         //build_rover()
+=======
+       // build_rover(),
+        node("rover",{t: [0,1,0]}, [
+            node("body", { t: [0, 1, 0] }, [
+                leaf("base", "cube", [0.9, 0.9, 0.9, 1], {  s: [2.5, 0.5, 1.5] }),
+                node("wheels",{r:[0,0,rotationW]}, [
+                    node("turningW",{r: [0,turningAngle,0]} ,[
+                        node("FRW",{t: [1.25,-0.2,0.75], r:[90,0,0]},[
+                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
+                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                        ]),
+                        node("FLW",{t: [1.25,-0.2,-0.75], r:[90,0,0]},[
+                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
+                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                        ]),
+                        node("BRW",{t: [-1.25,-0.2,0.75], r:[90,0,0]},[
+                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
+                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                        ]),
+                        node("BLW",{t: [-1.25,-0.2,-0.75], r:[90,0,0]},[
+                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
+                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                        ])
+                    ]),
+                    node("MRW",{t: [0,-0.2,0.75], r:[90,0,0]},[
+                        leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
+                        leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                    ]),
+                    node("MLW",{t: [0,-0.2,-0.75], r:[90,0,0]},[
+                        leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
+                        leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                    ])
+                ])
+            ])
+
+        ]),
+>>>>>>> Stashed changes
     ])
 }
 
