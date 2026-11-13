@@ -62,33 +62,62 @@ function build_scene() {
         node("rover",{t: [0,1,0]}, [
             node("body", { t: [0, 1, 0] }, [
                 leaf("base", "cube", [0.9, 0.9, 0.9, 1], {  s: [2.5, 0.5, 1.5] }),
-                node("wheels",{r:[0,0,rotationW]}, [
-                    node("turningW",{r: [0,turningAngle,0]} ,[
-                        node("FRW",{t: [1.25,-0.2,0.75], r:[90,0,0]},[
-                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-                        ]),
-                        node("FLW",{t: [1.25,-0.2,-0.75], r:[90,0,0]},[
-                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-                        ]),
-                        node("BRW",{t: [-1.25,-0.2,0.75], r:[90,0,0]},[
-                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
-                        ]),
-                        node("BLW",{t: [-1.25,-0.2,-0.75], r:[90,0,0]},[
-                            leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                            leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                node("wheels", {r:[0,0,rotationW]}, [
+                    // FRONT RIGHT
+                    node("FRW", {t:[1.25,-0.2,0.75], r:[90,0,0]}, [
+                        node("FRW_spin", {}, [
+                            leaf("frwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
                         ])
                     ]),
-                    node("MRW",{t: [0,-0.2,0.75], r:[90,0,0]},[
-                        leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                        leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                    // FRONT LEFT
+                    node("FLW", {t:[1.25,-0.2,-0.75], r:[90,0,0]}, [
+                        node("FLW_spin", {}, [
+                            leaf("flwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
                     ]),
-                    node("MLW",{t: [0,-0.2,-0.75], r:[90,0,0]},[
-                        leaf("W", "cylinder", [0, 0, 0, 1], {s: [wd,0.12,wd]},  ),
-                        leaf("dot","cylinder", [1,1,1,1],{s: [0.1,0.01,0.1], t: [0,0.1,0.1]})
+                    // BACK RIGHT
+                    node("BRW", {t:[-1.25,-0.2,0.75], r:[90,0,0]}, [
+                        node("BRW_spin", {}, [
+                            leaf("brwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
+                    ]),
+                    // BACK LEFT
+                    node("BLW", {t:[-1.25,-0.2,-0.75], r:[90,0,0]}, [
+                        node("BLW_spin", {}, [
+                            leaf("blwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
+                    ]),
+                    // MIDDLE RIGHT
+                    node("MRW", {t:[0,-0.2,0.75], r:[90,0,0]}, [
+                        node("MRW_spin", {}, [
+                            leaf("mrwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
+                    ]),
+                    // MIDDLE LEFT
+                    node("MLW", {t:[0,-0.2,-0.75], r:[90,0,0]}, [
+                        node("MLW_spin", {}, [
+                            leaf("mlwf", "cylinder", [0,0,0,1], {s:[wd,0.12,wd]}),
+                            leaf("dot", "cylinder", [1,1,1,1], {
+                                s:[0.1,0.01,0.1], t:[0,0.1,0.1]
+                            })
+                        ])
                     ])
+
                 ])
             ])
 
@@ -128,6 +157,16 @@ function on_wheel(dy) {
 
 // dt: seconds since the last frame
 function update(dt) {
+    //for the rotation
+    const wheelNames = [
+    "FRW_spin",
+    "FLW_spin",
+    "MRW_spin",
+    "MLW_spin",
+    "BRW_spin",
+    "BLW_spin"
+    ];
+
     const frw = find(scene, "FRW");
     const flw = find(scene, "FLW");
     const mrw = find(scene, "MRW");
@@ -159,45 +198,67 @@ function update(dt) {
         }
     }
 
-    if(held.has('w')){
+    // --------------------------------
+    // 2. DRIVING
+    // --------------------------------
 
-        frw.transform.rotation[2] -= wheelDelta;
-        flw.transform.rotation[2] -= wheelDelta ;
-        mrw.transform.rotation[2] -= wheelDelta ;
-        mlw.transform.rotation[2] -= wheelDelta ;
-        brw.transform.rotation[2] -= wheelDelta ;
-        blw.transform.rotation[2] -= wheelDelta ;
-        if(turningAngle == 0){
-            body.transform.translation[0]  += speed * dt;
+    let direction = 0;
 
-        }else{
-            rover.transform.rotation[1] += turningAngle * dt
-            body.transform.translation[0]  += Math.cos(rover.transform.rotation[1])* speed * dt;
-            body.transform.translation[2]  += Math.sin(rover.transform.rotation[1])* speed * dt;
-        }
+    if (held.has('w')) direction += 1;
+    if (held.has('s')) direction -= 1;
 
+    const velocity = direction * speed;
+
+    if (direction == 0) return;
+
+    const distance = velocity * dt;
+
+
+    // --------------------------------
+    // 3. ROTATING THE WHEELS
+    // --------------------------------
+
+    // Go through all six wheels.
+    for (const name of wheelNames) {
+
+        // Find the spinning part of the wheel.
+        const wheel = find(scene, name);
+
+        // Rotate around the local Y axis.
+        // This axis follows the steering rotation of the parent.
+        wheel.transform.rotation[1] -= wheelDelta;
     }
 
-    if(held.has('s')){
-        frw.transform.rotation[2] += wheelDelta ;
-        flw.transform.rotation[2] += wheelDelta ;
-        mrw.transform.rotation[2] += wheelDelta ;
-        mlw.transform.rotation[2] += wheelDelta ;
-        brw.transform.rotation[2] += wheelDelta ;
-        blw.transform.rotation[2] += wheelDelta ;
+    // --------------------------------
+    // 4. TURNING THE ROVER
+    // --------------------------------
 
-        if(turningAngle == 0){
-            body.transform.translation[0]  -= speed * dt;
+    // Distance between the middle and front axles
+    const b = 1.25;
 
-        }else{
-            body.transform.rotation[1] -= turningAngle * dt;
-            body.transform.translation[0]  -= speed * dt;
-            rover.transform.rotation[1] -= turningAngle * dt
-        }
+    // Convert steering angle into radians
+    const delta = turningAngle * Math.PI / 180;
 
-    }
+    // Angular velocity (radians per second)
+    const omega = velocity * Math.tan(delta) / b;
+
+    // Current rover heading
+    const yaw = rover.transform.rotation[1] * Math.PI / 180;
+
+    // Use the middle heading for smoother movement
+    const middleYaw = yaw + omega * dt / 2;
+
+    // Move the rover
+    rover.transform.translation[0] +=
+        distance * Math.cos(middleYaw);
+
+    rover.transform.translation[2] -=
+        distance * Math.sin(middleYaw);
+
+    // Rotate the rover
+    rover.transform.rotation[1] +=
+        omega * dt * 180 / Math.PI;
 }
-
 
 // ---------------------------------------------------------------------------
 
