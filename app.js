@@ -50,6 +50,7 @@ const PRIMITIVES = {
 // Rover movement settings
 let turningSpeed = 80;
 let turningAngle = 0;
+let resettingWheels = false;
 
 let wd = 0.5;
 let speed = 2;
@@ -356,34 +357,58 @@ function update(dt) {
         (speed * dt / (0.5 * wd)) * (180 / Math.PI);
 
 
-    // --------------------------------
-    // 1. STEERING
-    // --------------------------------
+// --------------------------------
+// 1. STEERING
+// --------------------------------
 
-    if (held.has('a')) {
-        if (turningAngle < 45) {
-            frw.transform.rotation[1] += turningSpeed * dt;
-            flw.transform.rotation[1] += turningSpeed * dt;
+if (held.has('x')) {
+    resettingWheels = true;
+}
 
-            brw.transform.rotation[1] -= turningSpeed * dt;
-            blw.transform.rotation[1] -= turningSpeed * dt;
+if (resettingWheels) {
 
-            turningAngle += turningSpeed * dt;
-        }
+    const step = turningSpeed * 2 * dt;
+
+    // Move steering angle towards zero
+    if (turningAngle > 0) {
+        turningAngle = Math.max(0, turningAngle - step);
+    } 
+    else if (turningAngle < 0) {
+        turningAngle = Math.min(0, turningAngle + step);
     }
 
-    if (held.has('d')) {
-        if (turningAngle > -45) {
-            frw.transform.rotation[1] -= turningSpeed * dt;
-            flw.transform.rotation[1] -= turningSpeed * dt;
+    // Set wheel angles from the steering angle
+    frw.transform.rotation[1] = turningAngle;
+    flw.transform.rotation[1] = turningAngle;
 
-            brw.transform.rotation[1] += turningSpeed * dt;
-            blw.transform.rotation[1] += turningSpeed * dt;
+    brw.transform.rotation[1] = -turningAngle;
+    blw.transform.rotation[1] = -turningAngle;
 
-            turningAngle -= turningSpeed * dt;
-        }
+    // Finish resetting
+    if (turningAngle === 0) {
+        resettingWheels = false;
     }
 
+} else {
+
+    if (held.has('a') && turningAngle < 45) {
+        const amount = Math.min(turningSpeed * dt, 45 - turningAngle);
+
+        turningAngle += amount;
+    }
+
+    if (held.has('d') && turningAngle > -45) {
+        const amount = Math.min(turningSpeed * dt, turningAngle + 45);
+
+        turningAngle -= amount;
+    }
+
+    frw.transform.rotation[1] = turningAngle;
+    flw.transform.rotation[1] = turningAngle;
+
+    brw.transform.rotation[1] = -turningAngle;
+    blw.transform.rotation[1] = -turningAngle;
+}
     // --------------------------------
     // 2. DRIVING
     // --------------------------------
