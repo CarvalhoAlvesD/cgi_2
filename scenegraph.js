@@ -1,5 +1,5 @@
-import { mult, translate, rotateX, rotateY, rotateZ, scalem } from "../../libs/MV.js";
-import * as STACK from "../../libs/stack.js";
+import { mult, translate, rotateX, rotateY, rotateZ, scalem } from "./libs/MV.js";
+import * as STACK from "./libs/stack.js";
 
 /**
  * A scene graph made of plain javascript objects.
