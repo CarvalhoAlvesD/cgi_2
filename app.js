@@ -11,7 +11,10 @@ import {
     viewSettings,
     renderViews,
     onViewKey,
-    onViewWheel
+    onViewWheel,
+    onViewPanStart,
+    onViewPanMove,
+    onViewPanEnd
 } from "./libs/views.js";
 
 import * as CUBE from "./libs/objects/cube.js";
@@ -53,7 +56,9 @@ let speed = 2;
 
 const GROUND_Y = 0.4;
 const GROUND_THICKNESS = 0.1;
+const ROCK_HEIGHT_RATIO = 0.7; // gives ellipsoidal rocks (more vogue)
 
+const COLOR_ROVER = [0.8, 0.8, 0.8, 1];
 
 // ---------------------------------------------------------------------------
 // SCENE CONSTRUCTION
@@ -87,6 +92,35 @@ function build_ground() {
     return node("ground", {}, tiles);
 }
 
+function build_rocks() {
+    const rocks = [];
+
+    const max_size = 0.4;
+    const min_size = 0.2;
+    const numberOfRocks = 40;
+
+    for (let i = 0; i < numberOfRocks; i++) {
+        const x = Math.random() * 40 - 20;
+        const z = Math.random() * 40 - 20;
+
+        const scale = min_size + Math.random() * (max_size - min_size);
+        const rotation = Math.random() * 360;
+
+        const height = scale * ROCK_HEIGHT_RATIO;
+
+        rocks.push(
+            // assign each rock their id for later usage (picking them up)
+            leaf(`rock_${i}`, "sphere", [0.22, 0.22, 0.22, 1], {
+
+                t: [x, GROUND_Y + height * 0.7 / 2, z],
+                r: [0, rotation, 0],
+                s: [scale, scale * 0.7, scale]
+            })
+        );
+    }
+
+    return node("rocks", {}, rocks);
+}
 
 function build_hubcap(name, side) {
     return node(name, {
@@ -101,7 +135,6 @@ function build_hubcap(name, side) {
         })
     ]);
 }
-
 
 function build_wheel(name, position, geometryName, side) {
     return node(name, {
@@ -132,34 +165,98 @@ function build_wheels() {
     ]);
 }
 
-function build_rocks() {
-    const rocks = [];
+function build_backPanel() {
+    const panel_thickness = 0.025;
+    const panel_overhang = 0.05;
 
-    const max_size = 0.12;
-    const min_size = 0.08;
+    const length = 1.25 + panel_overhang;
+    const width = 1.5 + 2 * panel_overhang;
 
-    const ground_top = 0.55;
-    const numberOfRocks = 40;
-
-    for (let i = 0; i < numberOfRocks; i++) {
-        const x = Math.random() * 40 - 20;
-        const z = Math.random() * 40 - 20;
-
-        const scale = min_size + Math.random() * max_size;
-        const rotation = Math.random() * 360;
-
-        rocks.push(
-            // id each rock for later interaction
-            leaf(`rock_${i}`, "sphere", [0.22, 0.22, 0.22, 1], {
-                t: [x, GROUND_Y + scale * 0.7, z],
-                r: [0, rotation, 0],
-                s: [scale, scale * 0.7, scale]
-            })
-        );
-    }
-
-    return node("rocks", {}, rocks);
+    return leaf("solar_panel", "cube", [0.0, 0.03, 0.25, 1], {
+        t: [
+            -length / 2,
+            0.25 + panel_thickness / 2,
+            0
+        ],
+        s: [length, panel_thickness, width]
+    });
 }
+
+
+function build_receptacle() {
+    const length = 0.8;
+    const width = 0.8;
+    const height = 0.45;
+    const thickness = 0.04;
+
+    const color = [0.25, 0.25, 0.28, 1];
+
+    return node("receptacle", {}, [
+        // Bottom
+        leaf("receptacle_bottom", "cube", color, {
+            t: [0, -height / 2 + thickness / 2, 0],
+            s: [length, thickness, width]
+        }),
+
+        // Left wall
+        leaf("receptacle_left", "cube", color, {
+            t: [0, 0, -width / 2 + thickness / 2],
+            s: [length, height, thickness]
+        }),
+
+        // Right wall
+        leaf("receptacle_right", "cube", color, {
+            t: [0, 0, width / 2 - thickness / 2],
+            s: [length, height, thickness]
+        }),
+
+        // Front wall
+        leaf("receptacle_front", "cube", color, {
+            t: [length / 2 - thickness / 2, 0, 0],
+            s: [thickness, height, width - 2 * thickness]
+        }),
+
+        // Back wall
+        leaf("receptacle_back", "cube", color, {
+            t: [-length / 2 + thickness / 2, 0, 0],
+            s: [thickness, height, width - 2 * thickness]
+        })
+    ]);
+}
+
+
+function build_mast() {
+    const thickness = 0.1;
+    const stalk_height = 1.2;
+    const head_height = 0.2;
+
+    return node("mast", {}, [
+        leaf("mast_stalk", "cylinder", COLOR_ROVER, {
+            t: [1, stalk_height / 2, 0.55],
+            s: [thickness, stalk_height, thickness]
+        }),
+
+        leaf("mast_head", "cube", [0.1, 0.1, 0.1, 1.0], {
+            t: [1, stalk_height + head_height / 2, 0.55],
+            s: [0.2, head_height, 0.4]
+        }),
+
+        leaf("eye_r", "cylinder", COLOR_ROVER, {
+            t: [1.12, stalk_height + 0.1, 0.45],
+            s: [0.05, 0.01, 0.05],
+            r: [0, 0, 90]
+        }),
+
+        leaf("eye_r", "cylinder", COLOR_ROVER, {
+            t: [1.12, stalk_height + 0.1, 0.65],
+            s: [0.05, 0.01, 0.05],
+            r: [0, 0, 90]
+        }),
+    ]);
+}
+
+
+
 
 
 function build_scene() {
@@ -170,13 +267,24 @@ function build_scene() {
         node("rover", { t: [0, GROUND_Y, 0] }, [
 
             // BODY
-            node("body", { t: [0, 1, 0] }, [
+            node("body", { t: [0, 0.45, 0] }, [
 
                 // Main chassis
-                leaf("base", "cube", [0.9, 0.9, 0.9, 1], {
+                leaf("base", "cube", COLOR_ROVER, {
                     s: [2.5, 0.5, 1.5]
                 }),
 
+                // solar panel
+                build_backPanel(),
+
+                node("receptacle_mount", {
+                        t: [0.45, 0.5, -0.3]
+                    }, [build_receptacle()]
+                ),
+
+                // mast
+                build_mast(),
+                
                 // Six wheels
                 build_wheels()
             ])
@@ -382,6 +490,53 @@ function setup_input() {
         event.preventDefault();
 
     }, { passive: false });
+
+    // --------------------------------
+    // CAMERA PANNING
+    // --------------------------------
+
+    canvas.addEventListener("pointerdown", (event) => {
+
+        if (event.button !== 1) return;
+
+        event.preventDefault();
+
+        const rect = canvas.getBoundingClientRect();
+
+        onViewPanStart(
+            event.clientX - rect.left,
+            event.clientY - rect.top,
+            event.button,
+            rect.width,
+            rect.height
+        );
+
+        canvas.setPointerCapture(event.pointerId);
+    });
+
+
+    canvas.addEventListener("pointermove", (event) => {
+
+        const rect = canvas.getBoundingClientRect();
+
+        onViewPanMove(
+            event.clientX - rect.left,
+            event.clientY - rect.top
+        );
+    });
+
+
+    canvas.addEventListener("pointerup", (event) => {
+
+        if (event.button === 1) {
+            onViewPanEnd();
+        }
+    });
+
+
+    canvas.addEventListener("pointercancel", () => {
+        onViewPanEnd();
+    });
 }
 
 

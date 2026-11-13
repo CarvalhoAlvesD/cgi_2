@@ -20,10 +20,10 @@ import { find, draw } from "../scenegraph.js";
 // ---------------------------------------------------------------------------
 
 export const viewSettings = {
-    fourViews: false,
-    selectedView: 3,
+    fourViews: true,
+    selectedView: 0,
     perspective: false,
-    zoom: 6,
+    zoom: 2,
     theta: 45,
     gamma: 25
 };
@@ -35,6 +35,16 @@ const axonometricPresets = [
     { theta: 45, gamma: 20 }, // Dimetric
     { theta: 30, gamma: 25 }  // Trimetric
 ];
+
+// Independent pan offsets for each camera.
+const viewPans = [
+    [0, 0], // Front
+    [0, 0], // Left
+    [0, 0], // Top
+    [0, 0]  // Axonometric
+];
+
+let panDrag = null;
 
 const mainViews = [
     {
@@ -251,11 +261,15 @@ export function renderViews(gl, program, scene, canvas, drawPrimitive) {
 
 
         // Select the correct camera.
-        const V = i < 3
+        let V = i < 3
             ? mainViewMatrix(mainViews[i], target, distance)
             : fourthViewMatrix(target, distance);
 
-
+        // Apply this view's pan offset.
+        V = mult(
+            translate(viewPans[i][0], viewPans[i][1], 0),
+            V
+        );
         // Calculate projection for this viewport.
         const P = projectionMatrix(aspect);
 
@@ -360,6 +374,11 @@ export function onViewKey(key) {
 
             axonometricPreset = 0;
 
+            viewPans.forEach(pan => {
+                pan[0] = 0;
+                pan[1] = 0;
+            })
+
             break;
     }
 }
@@ -377,4 +396,68 @@ export function onViewWheel(deltaY) {
         1,
         Math.min(30, viewSettings.zoom)
     );
+}
+
+// ---------------------------------------------------------------------------
+// MIDDLE MOUSE PAN
+// ---------------------------------------------------------------------------
+
+export function onViewPanStart(x, y, button, width, height) {
+
+    // Only middle mouse button.
+    if (button !== 1) return;
+
+    let viewIndex;
+
+    if (viewSettings.fourViews) {
+
+        // Determine which quadrant the mouse is in.
+        const left = x < width / 2;
+        const top = y < height / 2;
+
+        if (top && left) viewIndex = 0;       // Front
+        else if (top && !left) viewIndex = 1;  // Left
+        else if (!top && left) viewIndex = 2;  // Top
+        else viewIndex = 3;                    // Axonometric
+
+    } else {
+
+        viewIndex = viewSettings.selectedView;
+    }
+
+    panDrag = {
+        viewIndex,
+        lastX: x,
+        lastY: y,
+        viewportHeight: viewSettings.fourViews
+            ? height / 2
+            : height
+    };
+}
+
+
+export function onViewPanMove(x, y) {
+
+    if (!panDrag) return;
+
+    const dx = x - panDrag.lastX;
+    const dy = y - panDrag.lastY;
+
+    panDrag.lastX = x;
+    panDrag.lastY = y;
+
+    // World units represented by one screen pixel.
+    const worldPerPixel = viewSettings.perspective
+        ? 2 * perspectiveDistance() * Math.tan(deg2rad(45 / 2))
+            / panDrag.viewportHeight
+        : 2 * viewSettings.zoom / panDrag.viewportHeight;
+
+    const i = panDrag.viewIndex;
+
+    viewPans[i][0] += dx * worldPerPixel;
+    viewPans[i][1] -= dy * worldPerPixel;
+}
+
+export function onViewPanEnd() {
+    panDrag = null;
 }
