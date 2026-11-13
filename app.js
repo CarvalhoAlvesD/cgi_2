@@ -1,12 +1,12 @@
-import { loadShadersFromURLS, buildProgramFromSources, setupWebGL } from "../../libs/utils.js";
-import { flatten, lookAt, ortho, vec3 } from "../../libs/MV.js";
-import * as STACK from "../../libs/stack.js";
+import { loadShadersFromURLS, buildProgramFromSources, setupWebGL } from "./libs/utils.js";
+import { flatten, lookAt, ortho, vec3 } from "./libs/MV.js";
+import * as STACK from "./libs/stack.js";
 
-import * as CUBE from "../../libs/objects/cube.js";
-import * as SPHERE from "../../libs/objects/sphere.js";
-import * as CYLINDER from "../../libs/objects/cylinder.js";
-import * as PYRAMID from "../../libs/objects/pyramid.js";
-import * as TORUS from "../../libs/objects/torus.js";
+import * as CUBE from "./libs/objects/cube.js";
+import * as SPHERE from "./libs/objects/sphere.js";
+import * as CYLINDER from "./libs/objects/cylinder.js";
+import * as PYRAMID from "./libs/objects/pyramid.js";
+import * as TORUS from "./libs/objects/torus.js";
 
 import { node, leaf, find, count_primitives, draw } from "./scenegraph.js";
 
@@ -20,15 +20,15 @@ let program;
 const PRIMITIVES = { cube: CUBE, sphere: SPHERE, cylinder: CYLINDER, pyramid: PYRAMID, torus: TORUS };
 
 let scene;
-let zoom = 3;           // half the height of the view, in world units
+let zoom = 10;           // half the height of the view, in world units
 
 let rotationW = 0;
 
-let turningSpeed = 15;
+let turningSpeed = 80;
 let turningAngle = 0;
 
 let wd = 0.5;
-let speed = 1;
+let speed = 2;
 
 
 function build_ground() {
@@ -57,6 +57,83 @@ function build_ground() {
     return node("ground", {}, tiles);
 }
 
+function build_hubcap(name) {
+    return node(name, {
+        t: [0, 0.14, 0]
+    }, [
+        leaf(`${name}_vertical`, "cube", [0.88, 0.86, 0.80, 1], {
+            s: [0.12, 0.025, 0.45]
+        }),
+        leaf(`${name}_horizontal`, "cube", [0.88, 0.86, 0.80, 1], {
+            s: [0.45, 0.025, 0.12]
+        })
+    ]);
+}
+
+function build_wheel(name, position, geometryName) {
+    return node(name, {
+        t: position,
+        r: [90, 0, 0]
+    }, [
+        node(`${name}_spin`, {}, [
+
+            // Wheel body
+            leaf(geometryName, "cylinder", [0, 0, 0, 1], {
+                s: [wd, 0.12, wd]
+            }),
+
+            // Hubcap
+            build_hubcap(`${name}_hubcap`)
+
+        ])
+    ]);
+}
+
+function build_wheels() {
+    return node("wheels", {}, [
+
+        // FRONT
+        build_wheel("FRW", [1.25, -0.2,  0.75], "frwf"),
+        build_wheel("FLW", [1.25, -0.2, -0.75], "flwf"),
+
+        // BACK
+        build_wheel("BRW", [-1.25, -0.2,  0.75], "brwf"),
+        build_wheel("BLW", [-1.25, -0.2, -0.75], "blwf"),
+
+        // MIDDLE
+        build_wheel("MRW", [0, -0.2,  0.75], "mrwf"),
+        build_wheel("MLW", [0, -0.2, -0.75], "mlwf")
+
+    ]);
+}
+
+function build_scene() {
+    return node("root", {}, [
+
+        // ROVER
+        node("rover", { t: [0, 1, 0] }, [
+
+            // BODY
+            node("body", { t: [0, 1, 0] }, [
+
+                // Main chassis
+                leaf("base", "cube", [0.9, 0.9, 0.9, 1], {
+                    s: [2.5, 0.5, 1.5]
+                }),
+
+                // Six wheels, each with its own hubcap
+                build_wheels()
+
+            ])
+        ]),
+
+        // ENVIRONMENT
+        build_ground()
+
+    ]);
+}
+
+/*
 function build_scene() {
     return node("root", {}, [
         node("rover",{t: [0,1,0]}, [
@@ -128,6 +205,7 @@ function build_scene() {
         //build_rover()
     ])
 }
+*/
 
 
 
@@ -169,8 +247,6 @@ function update(dt) {
 
     const frw = find(scene, "FRW");
     const flw = find(scene, "FLW");
-    const mrw = find(scene, "MRW");
-    const mlw = find(scene, "MLW");
     const brw = find(scene, "BRW");
     const blw = find(scene, "BLW");
     const body = find(scene, "body");
@@ -271,25 +347,13 @@ const omega = velocity * Math.tan(delta) / b;
 // it in trigonometric functions such as Math.sin() and Math.cos().
 const yaw = rover.transform.rotation[1] * Math.PI / 180;
 
-
-// Calculate the approximate direction of the rover halfway
-// through the current frame.
-//
-// Since the rover is turning while moving, its orientation
-// changes during each frame.
-//
-// We use omega * dt / 2 to estimate the angle halfway through
-// that movement, resulting in smoother and more accurate movement.
-const middleYaw = yaw + omega * dt / 2;
-
-
 // Move the rover along the X axis.
 //
 // Math.cos(middleYaw) calculates the X component of the movement.
 // This means that the rover's movement in X depends on
 // the direction in which it is currently facing.
 rover.transform.translation[0] +=
-    distance * Math.cos(middleYaw);
+    distance * Math.cos(yaw);
 
 
 // Move the rover along the Z axis.
@@ -301,7 +365,7 @@ rover.transform.translation[0] +=
 // Together, the X and Z calculations allow the rover to follow
 // a curved trajectory instead of always moving in a straight line.
 rover.transform.translation[2] -=
-    distance * Math.sin(middleYaw);
+    distance * Math.sin(yaw);
 
 
 // Rotate the entire rover around the Y axis.
