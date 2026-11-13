@@ -1,4 +1,4 @@
-import { mult, translate, rotateX, rotateY, rotateZ, scalem } from "../../libs/MV.js";
+import { mult, translate, rotateX, rotateY, rotateZ, scalem } from "./libs/MV.js";
 import * as STACK from "./libs/stack.js";
 
 /**
