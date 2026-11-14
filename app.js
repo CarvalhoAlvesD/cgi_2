@@ -59,6 +59,8 @@ const GROUND_THICKNESS = 0.1;
 const ROCK_HEIGHT_RATIO = 0.7; // gives ellipsoidal rocks (more vogue)
 
 const COLOR_ROVER = [0.8, 0.8, 0.8, 1];
+//-------------------------------------------------------------------------------------------SO I CAN SEE BETTER
+let isClosed = false;
 
 // ---------------------------------------------------------------------------
 // SCENE CONSTRUCTION
@@ -92,6 +94,7 @@ function build_ground() {
     return node("ground", {}, tiles);
 }
 
+// rock building
 function build_rocks() {
     const rocks = [];
 
@@ -122,6 +125,7 @@ function build_rocks() {
     return node("rocks", {}, rocks);
 }
 
+// hubcap
 function build_hubcap(name, side) {
     return node(name, {
         t: [0, side * 0.067, 0]
@@ -136,6 +140,7 @@ function build_hubcap(name, side) {
     ]);
 }
 
+// wheel general code
 function build_wheel(name, position, geometryName, side) {
     return node(name, {
         t: position,
@@ -151,7 +156,7 @@ function build_wheel(name, position, geometryName, side) {
     ]);
 }
 
-
+//putting al the wheels together
 function build_wheels() {
     return node("wheels", {}, [
         build_wheel("FRW", [1.25, -0.2, 0.75], "frwf", 1),
@@ -165,6 +170,7 @@ function build_wheels() {
     ]);
 }
 
+//back panel
 function build_backPanel() {
     const panel_thickness = 0.025;
     const panel_overhang = 0.05;
@@ -182,7 +188,7 @@ function build_backPanel() {
     });
 }
 
-
+// box
 function build_receptacle() {
     const length = 0.8;
     const width = 0.8;
@@ -224,7 +230,7 @@ function build_receptacle() {
     ]);
 }
 
-
+// mast
 function build_mast() {
     const thickness = 0.1;
     const stalk_height = 1.2;
@@ -255,10 +261,60 @@ function build_mast() {
     ]);
 }
 
+// Tabed a lot but it is how the arm works so yhea, not mutch to be done
+// poin
+function build_arm(){
 
+    return node("grapler", {}, [
+        node("base_ref", {t : [1.25,0,0]}, [
+            leaf("base", "cylinder", [1,0,0,1],{
+                s : [0.2,0.2,0.2]
+            }),
+            node("shoulder_point",{t : [0.1,0.1,0]},[
+                node("shoulder_ref", {}, [
+                    leaf("shoulder","sphere", [0,1,0,1],{
+                        s : [0.1,0.1,0.1]
+                    }),
+                    leaf("arm", "cube", [0,0,1,1],{
+                        s : [0.08, 0.5, 0.08],
+                        t : [0,0.25,0]
+                    }),
 
+                    node("elbow_point",{t : [0,0.5,0]}, [
+                        node("elbow_ref", {},[
+                            leaf("elbow","sphere", [1,0,0,1],{
+                                s : [0.1,0.1,0.1]
+                            }),
+                            leaf("forearm","cube", [0,1,0,1],{
+                                s : [0.08, 0.5, 0.08],
+                                t : [0,0.25,0]
+                            }),
+                            node("claw_point",{t : [0,0.55,0]}, [
+                                node("claw_ref",{}, [
+                                    leaf("claw_base","cube", [0,0,1,1],{
+                                    s : [0.08, 0.08, 0.6]
+                                    }),
+                                    leaf("finger1","cube", [1,0,0,1],{
+                                        s : [0.05, 0.25, 0.05],
+                                        t : [0,0.125,0.25]
+                                    }),
+                                    leaf("finger2","cube", [1,0,0,1],{
+                                        s : [0.05, 0.25, 0.05],
+                                        t : [0,0.125,-0.25]
+                                    })
+                                   
+                                ])
+                            ])
+                        ])
+                    
+                    ])
+                ])
+            ])
+        ])
+    ]);
+}
 
-
+//putting all together
 function build_scene() {
     return node("root", {}, [
         
@@ -284,6 +340,8 @@ function build_scene() {
 
                 // mast
                 build_mast(),
+
+                build_arm(),
                 
                 // Six wheels
                 build_wheels()
@@ -319,7 +377,23 @@ function on_key(key) {
             // Wireframe / solid / both.
             // Display mode can be added here later.
             break;
-    }
+        case 'p':
+            const finger1 = find(scene,"finger1");
+            const finger2 = find(scene,"finger2");
+
+            if(isClosed){
+                finger1.transform.translation[2] += 0.3;
+                finger2.transform.translation[2] -= 0.3;
+                isClosed = false;
+            }else{
+                finger1.transform.translation[2] -= 0.3;
+                finger2.transform.translation[2] += 0.3;
+                isClosed = true;
+            }
+           
+
+
+    }   
 }
 
 
@@ -335,6 +409,42 @@ function on_wheel(dy) {
 // ---------------------------------------------------------------------------
 
 function update(dt) {
+    // ---------------------------------------------------
+    // arm
+    // ----------------------------------------------------
+    const sp = find(scene,"shoulder_point");
+    //moving left to rigth
+    if (held.has('q')){
+        sp.transform.rotation[1] += turningSpeed * dt;
+    }
+    if (held.has('e')){
+        sp.transform.rotation[1] -= turningSpeed * dt;
+    }
+
+    //sholder
+    if (held.has('u')){
+        find(scene,"shoulder_ref").transform.rotation[2] += turningSpeed * dt;
+    }
+    if (held.has('j')){
+        find(scene,"shoulder_ref").transform.rotation[2] -= turningSpeed * dt;
+    }
+
+    //elbow
+    if (held.has('i')){
+        find(scene,"elbow_ref").transform.rotation[2] += turningSpeed * dt;
+    }
+    if (held.has('k')){
+        find(scene,"elbow_ref").transform.rotation[2] -= turningSpeed * dt;
+    }
+
+
+
+
+
+
+    // ---------------------------------------------------
+    // WHEELS
+    // ----------------------------------------------------
 
     const wheelNames = [
         "FRW_spin",
