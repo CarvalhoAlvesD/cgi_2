@@ -8,6 +8,7 @@ import {
     ortho,
     perspective,
     vec3,
+    vec4,
     flatten
 } from "./MV.js";
 
@@ -23,7 +24,7 @@ export const viewSettings = {
     fourViews: true,
     selectedView: 0,
     perspective: false,
-    zoom: 2,
+    zoom: 5,
     theta: 45,
     gamma: 25
 };
@@ -200,6 +201,24 @@ function drawScene(gl, program, scene, V, P, drawPrimitive) {
 
 
 // ---------------------------------------------------------------------------
+// SUN
+// ---------------------------------------------------------------------------
+
+let sunElevation = 0;
+let sunAzimuth = 0;
+
+function getSunDirection() {
+    const e = deg2rad(sunElevation);
+    const a = deg2rad(sunAzimuth);
+
+    return vec3(
+        Math.cos(e) * Math.cos(a),
+        Math.sin(e),
+        Math.cos(e) * Math.sin(a)
+    );
+}
+
+// ---------------------------------------------------------------------------
 // RENDER ALL VIEWS
 // ---------------------------------------------------------------------------
 
@@ -270,6 +289,49 @@ export function renderViews(gl, program, scene, canvas, drawPrimitive) {
             translate(viewPans[i][0], viewPans[i][1], 0),
             V
         );
+
+        // Sun direction in world coordinates.
+        const sunWorld = getSunDirection();
+
+        // Transform direction into this camera's coordinates.
+        // w = 0 means this is a direction, not a position.
+        const sunCamera = mult(
+            V,
+            vec4(
+                sunWorld[0],
+                sunWorld[1],
+                sunWorld[2],
+                0
+            )
+        );
+
+        // Send the Sun direction to the fragment shader.
+        gl.useProgram(program);
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_sun_direction"),
+            vec3(
+                sunCamera[0],
+                sunCamera[1],
+                sunCamera[2]
+            )
+        );
+
+        gl.uniform3fv(
+        gl.getUniformLocation(program, "u_sun_ambient"),
+        vec3(0.2, 0.2, 0.2)
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_sun_diffuse"),
+            vec3(0.8, 0.8, 0.8)
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_sun_specular"),
+            vec3(0.5, 0.5, 0.5)
+        );
+
         // Calculate projection for this viewport.
         const P = projectionMatrix(aspect);
 

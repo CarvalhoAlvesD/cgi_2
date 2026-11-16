@@ -5,7 +5,19 @@ import {
     setupWebGL
 } from "./libs/utils.js";
 
-import { flatten } from "./libs/MV.js";
+import {
+    mult,
+    translate,
+    rotateX,
+    rotateY,
+    lookAt,
+    ortho,
+    perspective,
+    vec3,
+    vec4,
+    flatten,
+    normalMatrix
+} from "./libs/MV.js";
 
 import {
     viewSettings,
@@ -50,6 +62,7 @@ const PRIMITIVES = {
 // Rover movement settings
 let turningSpeed = 80;
 let turningAngle = 0;
+let resettingWheels = false;
 
 let wd = 0.5;
 let speed = 2;
@@ -356,6 +369,7 @@ function build_scene() {
 }
 
 
+
 // ---------------------------------------------------------------------------
 // INPUT
 // ---------------------------------------------------------------------------
@@ -470,28 +484,46 @@ function update(dt) {
     // 1. STEERING
     // --------------------------------
 
-    if (held.has('a')) {
-        if (turningAngle < 45) {
-            frw.transform.rotation[1] += turningSpeed * dt;
-            flw.transform.rotation[1] += turningSpeed * dt;
-
-            brw.transform.rotation[1] -= turningSpeed * dt;
-            blw.transform.rotation[1] -= turningSpeed * dt;
-
-            turningAngle += turningSpeed * dt;
-        }
+    // Start resetting when X is pressed
+    if (held.has('x')) {
+        resettingWheels = true;
     }
 
-    if (held.has('d')) {
-        if (turningAngle > -45) {
-            frw.transform.rotation[1] -= turningSpeed * dt;
-            flw.transform.rotation[1] -= turningSpeed * dt;
+    if (resettingWheels) {
 
-            brw.transform.rotation[1] += turningSpeed * dt;
-            blw.transform.rotation[1] += turningSpeed * dt;
+        const step = turningSpeed * dt;
 
-            turningAngle -= turningSpeed * dt;
+        // Move steering angle towards zero
+        if (turningAngle > 0) {
+            turningAngle = Math.max(0, turningAngle - step);
+        } else if (turningAngle < 0) {
+            turningAngle = Math.min(0, turningAngle + step);
         }
+
+        // Update wheel orientations
+        frw.transform.rotation[1] = turningAngle;
+        flw.transform.rotation[1] = turningAngle;
+        brw.transform.rotation[1] = -turningAngle;
+        blw.transform.rotation[1] = -turningAngle;
+
+        if (turningAngle === 0) {
+            resettingWheels = false;
+        }
+
+    } else {
+
+        if (held.has('a') && turningAngle < 45) {
+            turningAngle = Math.min(45, turningAngle + turningSpeed * dt);
+        }
+
+        if (held.has('d') && turningAngle > -45) {
+            turningAngle = Math.max(-45, turningAngle - turningSpeed * dt);
+        }
+
+        frw.transform.rotation[1] = turningAngle;
+        flw.transform.rotation[1] = turningAngle;
+        brw.transform.rotation[1] = -turningAngle;
+        blw.transform.rotation[1] = -turningAngle;
     }
 
     // --------------------------------
@@ -706,6 +738,7 @@ function setup(shaders) {
 // PRIMITIVE DRAWING
 // ---------------------------------------------------------------------------
 
+
 function draw_primitive(primitive, mv) {
 
     gl.uniformMatrix4fv(
@@ -714,9 +747,39 @@ function draw_primitive(primitive, mv) {
         flatten(mv)
     );
 
+    const nMatrix = normalMatrix(mv, true);
+
+    gl.uniformMatrix3fv(
+        gl.getUniformLocation(program, "u_normal_matrix"),
+        false,
+        flatten(nMatrix)
+    );
+
     gl.uniform4fv(
         gl.getUniformLocation(program, "u_color"),
         primitive.colour
+    );
+
+    const material = primitive.material;
+
+    gl.uniform3fv(
+        gl.getUniformLocation(program, "u_Ka"),
+        vec3(...material.Ka)
+    );
+
+    gl.uniform3fv(
+        gl.getUniformLocation(program, "u_Kd"),
+        vec3(...material.Kd)
+    );
+
+    gl.uniform3fv(
+        gl.getUniformLocation(program, "u_Ks"),
+        vec3(...material.Ks)
+    );
+
+    gl.uniform1f(
+        gl.getUniformLocation(program, "u_shininess"),
+        material.shininess
     );
 
     PRIMITIVES[primitive.geometry].draw(
@@ -725,6 +788,7 @@ function draw_primitive(primitive, mv) {
         gl.TRIANGLES
     );
 }
+
 
 
 // ---------------------------------------------------------------------------
