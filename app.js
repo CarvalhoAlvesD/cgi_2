@@ -206,9 +206,9 @@ function build_receptacle() {
     const length = 0.8;
     const width = 0.8;
     const height = 0.45;
-    const thickness = 0.04;
+    const thickness = 0.005;
 
-    const color = [0.25, 0.25, 0.28, 1];
+    const color = [0.7, 0.7, 0.1, 0.9];
 
     return node("receptacle", {}, [
         // Bottom
@@ -280,38 +280,38 @@ function build_arm(){
 
     return node("grapler", {}, [
         node("base_ref", {t : [1.25,0,0]}, [
-            leaf("base", "cylinder", [1,0,0,1],{
+            leaf("base", "cylinder", [0, 0, 0, 1],{
                 s : [0.2,0.2,0.2]
             }),
             node("shoulder_point",{t : [0.1,0.1,0]},[
                 node("shoulder_ref", {}, [
-                    leaf("shoulder","sphere", [0,1,0,1],{
+                    leaf("shoulder","sphere", [0, 0, 0, 1],{
                         s : [0.1,0.1,0.1]
                     }),
-                    leaf("arm", "cube", [0,0,1,1],{
+                    leaf("arm", "cube", COLOR_ROVER,{
                         s : [0.08, 0.5, 0.08],
                         t : [0,0.25,0]
                     }),
 
                     node("elbow_point",{t : [0,0.5,0]}, [
                         node("elbow_ref", {},[
-                            leaf("elbow","sphere", [1,0,0,1],{
+                            leaf("elbow","sphere", [0, 0, 0, 1],{
                                 s : [0.1,0.1,0.1]
                             }),
-                            leaf("forearm","cube", [0,1,0,1],{
+                            leaf("forearm","cube", COLOR_ROVER,{
                                 s : [0.08, 0.5, 0.08],
                                 t : [0,0.25,0]
                             }),
                             node("claw_point",{t : [0,0.55,0]}, [
                                 node("claw_ref",{}, [
-                                    leaf("claw_base","cube", [0,0,1,1],{
+                                    leaf("claw_base","cube", [0, 0, 0, 1],{
                                     s : [0.08, 0.08, 0.6]
                                     }),
-                                    leaf("finger1","cube", [1,0,0,1],{
+                                    leaf("finger1","cube", [0, 0, 0, 1],{
                                         s : [0.05, 0.25, 0.05],
                                         t : [0,0.125,0.25]
                                     }),
-                                    leaf("finger2","cube", [1,0,0,1],{
+                                    leaf("finger2","cube", [0,0,0,1],{
                                         s : [0.05, 0.25, 0.05],
                                         t : [0,0.125,-0.25]
                                     })
@@ -325,6 +325,35 @@ function build_arm(){
             ])
         ])
     ]);
+}
+
+function reset_arm() {
+    find(scene, "shoulder_point").transform.rotation = [0, 0, 0];
+    find(scene, "shoulder_ref").transform.rotation = [0, 0, 0];
+    find(scene, "elbow_ref").transform.rotation = [0, 0, 0];
+
+    // Also open the gripper
+    find(scene, "finger1").transform.translation[2] = 0.25;
+    find(scene, "finger2").transform.translation[2] = -0.25;
+
+    isClosed = false;
+}
+
+function build_headlights() {
+
+    return node("headlights", {}, [
+        leaf("headlight_r", "cylinder", [0.5, 0.5, 0.5, 1.0], {
+            t: [1.3, 0.1, 0.5],
+            s: [0.15, 0.03, 0.15],
+            r: [0, 0, 90]
+        }),
+
+        leaf("headlight_l", "cylinder", [0.5, 0.5, 0.5, 1.0], {
+            t: [1.3, 0.1, -0.5],
+            s: [0.15, 0.03, 0.15],
+            r: [0, 0, 90]
+        }),
+    ])
 }
 
 //putting all together
@@ -347,7 +376,7 @@ function build_scene() {
                 build_backPanel(),
 
                 node("receptacle_mount", {
-                        t: [0.45, 0.5, -0.3]
+                        t: [0.45, 0.47, -0.3]
                     }, [build_receptacle()]
                 ),
 
@@ -355,6 +384,7 @@ function build_scene() {
                 build_mast(),
 
                 build_arm(),
+                build_headlights(),
                 
                 // Six wheels
                 build_wheels()
@@ -367,6 +397,8 @@ function build_scene() {
         
     ]);
 }
+
+
 
 
 
@@ -404,6 +436,9 @@ function on_key(key) {
                 finger2.transform.translation[2] += 0.3;
                 isClosed = true;
             }
+        case 'z':
+            reset_arm();
+            break;
            
 
 
@@ -416,6 +451,14 @@ function on_wheel(dy) {
     onViewWheel(dy);
 }
 
+function changeJointAngle(jointName, axis, amount, min, max) {
+    const joint = find(scene, jointName);
+
+    joint.transform.rotation[axis] = Math.max(
+        min,
+        Math.min(max, joint.transform.rotation[axis] + amount)
+    );
+}
 
 // ---------------------------------------------------------------------------
 // ROVER UPDATE
@@ -428,33 +471,36 @@ function update(dt) {
     // ----------------------------------------------------
     const sp = find(scene,"shoulder_point");
     //moving left to rigth
-    if (held.has('q')){
-        sp.transform.rotation[1] += turningSpeed * dt;
-    }
-    if (held.has('e')){
-        sp.transform.rotation[1] -= turningSpeed * dt;
-    }
+// ---------------------------------------------------
+// ARM MOVEMENT
+// ---------------------------------------------------
 
-    //sholder
-    if (held.has('u')){
-        find(scene,"shoulder_ref").transform.rotation[2] += turningSpeed * dt;
-    }
-    if (held.has('j')){
-        find(scene,"shoulder_ref").transform.rotation[2] -= turningSpeed * dt;
+    // Base swivel: Y axis, -45 to +45
+    if (held.has('q')) {
+        changeJointAngle("shoulder_point", 1, turningSpeed * dt, -45, 45);
     }
 
-    //elbow
-    if (held.has('i')){
-        find(scene,"elbow_ref").transform.rotation[2] += turningSpeed * dt;
-    }
-    if (held.has('k')){
-        find(scene,"elbow_ref").transform.rotation[2] -= turningSpeed * dt;
+    if (held.has('e')) {
+        changeJointAngle("shoulder_point", 1, -turningSpeed * dt, -45, 45);
     }
 
+    // Main arm: Z axis, 0 to +90
+    if (held.has('u')) {
+        changeJointAngle("shoulder_ref", 2, turningSpeed * dt, -90, 25);
+    }
 
+    if (held.has('j')) {
+        changeJointAngle("shoulder_ref", 2, -turningSpeed * dt, -90, 25);
+    }
 
+    // Forearm: Z axis, -45 to +30
+    if (held.has('i')) {
+        changeJointAngle("elbow_ref", 2, turningSpeed * dt, -45, 30);
+    }
 
-
+    if (held.has('k')) {
+        changeJointAngle("elbow_ref", 2, -turningSpeed * dt, -35, 30);
+    }
 
     // ---------------------------------------------------
     // WHEELS
@@ -724,7 +770,7 @@ function setup(shaders) {
 
 
     // WebGL settings
-    gl.clearColor(0.78, 0.6, 0.45, 1.0);
+    gl.clearColor(0.1, 0.1, 0.1, 1.0);
 
     gl.enable(gl.DEPTH_TEST);
 

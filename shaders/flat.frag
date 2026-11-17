@@ -4,15 +4,23 @@ precision mediump float;
 
 uniform vec4 u_color;
 
-// Sun direction in camera coordinates
+// Sunlight
 uniform vec3 u_sun_direction;
-
-// Sun light properties
 uniform vec3 u_sun_ambient;
 uniform vec3 u_sun_diffuse;
 uniform vec3 u_sun_specular;
 
-// Material properties
+// headlights
+uniform vec3 u_headlight_positions[2];
+uniform vec3 u_headlight_ambient;
+uniform vec3 u_headlight_diffuse;
+uniform vec3 u_headlight_specular;
+uniform vec3 u_headlight_directions[2];
+uniform float u_headlight_cutoff;
+uniform float u_headlight_outer_cutoff;
+uniform float u_headlight_range;
+
+// Materials
 uniform vec3 u_Ka;
 uniform vec3 u_Kd;
 uniform vec3 u_Ks;
@@ -58,11 +66,73 @@ void main() {
     vec3 specular =
         u_sun_specular * u_Ks * specular_factor;
 
+
+
+    // Headlight 1
+    vec3 L1 = normalize(u_headlight_positions[0] - v_position);
+    float distance1 = length(u_headlight_positions[0] - v_position);
+    vec3 D1 = normalize(u_headlight_directions[0]);
+
+    float theta1 = dot(-L1, D1);
+    float intensity1 = clamp(
+        (theta1 - u_headlight_outer_cutoff) / 
+        (u_headlight_cutoff - u_headlight_outer_cutoff),
+        0.0, 1.0
+    );
+
+    float attenuation1 = 1.0 / (1.0 + 0.15 * distance1
+                                + 0.08 * distance1 * distance1);
+
+    attenuation1 *= max(1.0 - distance1 / u_headlight_range, 0.0);
+    intensity1 *= attenuation1;
+
+    float diff1 = max(dot(N, L1), 0.0) * intensity1;
+
+    vec3 R1 = reflect(-L1, N);
+    float spec1 = 0.0;
+    if (diff1 > 0.0) spec1 = pow(max(dot(R1, V), 0.0), u_shininess);
+
+
+    vec3 headlight1 =
+        u_headlight_ambient * u_Ka * intensity1 +
+        u_headlight_diffuse * u_Kd * diff1 +
+        u_headlight_specular * u_Ks * spec1;
+
+
+    // Headlight 2
+        vec3 L2 = normalize(u_headlight_positions[0] - v_position);
+        float distance2 = length(u_headlight_positions[1] - v_position);
+        vec3 D2 = normalize(u_headlight_directions[1]);
+
+        float theta2 = dot(-L1, D1);
+        float intensity2 = clamp(
+            (theta1 - u_headlight_outer_cutoff) / 
+            (u_headlight_cutoff - u_headlight_outer_cutoff),
+            0.0, 1.0
+        );
+
+        float attenuation2 = 1.0 / (1.0 + 0.15 * distance2
+                                + 0.08 * distance2 * distance2);
+        
+        attenuation2 *= max(1.0 - distance2 / u_headlight_range, 0.0);
+        intensity2 *= attenuation2;
+
+        float diff2 = max(dot(N, L1), 0.0) * intensity1;
+
+        vec3 R2 = reflect(-L1, N);
+        float spec2 = 0.0;
+        if (diff1 > 0.0) spec1 = pow(max(dot(R1, V), 0.0), u_shininess);
+        vec3 headlight2 =
+            u_headlight_ambient * u_Ka * intensity2 +
+            u_headlight_diffuse * u_Kd * diff2 +
+            u_headlight_specular * u_Ks * spec2;    
+
     // Combine all lighting components
-    vec3 lighting = ambient + diffuse + specular;
+    vec3 lighting = ambient + diffuse + specular + headlight1 + headlight2;
 
     // Apply object colour
     vec3 final_color = lighting * u_color.rgb;
 
     frag_color = vec4(final_color, u_color.a);
+
 }

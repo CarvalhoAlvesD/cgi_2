@@ -1,5 +1,6 @@
 
 import {
+    mat4,
     mult,
     translate,
     rotateX,
@@ -13,7 +14,7 @@ import {
 } from "./MV.js";
 
 import * as STACK from "./stack.js";
-import { find, draw } from "../scenegraph.js";
+import { find, draw, transform } from "../scenegraph.js";
 
 
 // ---------------------------------------------------------------------------
@@ -24,7 +25,7 @@ export const viewSettings = {
     fourViews: true,
     selectedView: 0,
     perspective: false,
-    zoom: 5,
+    zoom: 6,
     theta: 45,
     gamma: 25
 };
@@ -69,6 +70,52 @@ const mainViews = [
 // ---------------------------------------------------------------------------
 // HELPERS
 // ---------------------------------------------------------------------------
+function getWorldPosition(scene, name) {
+
+    const target = find(scene, name);
+
+    if (!target) return null;
+
+    // Collect the node and all its parents.
+    const chain = [];
+
+    for (let n = target; n !== null; n = n.parent) {
+        chain.push(n);
+    }
+
+    // Build the transformation from local to world coordinates.
+    let M = mat4();
+
+    for (let i = chain.length - 1; i >= 0; i--) {
+        M = mult(M, transform(chain[i]));
+    }
+
+    // The origin of the headlight node is its light position.
+    const p = mult(M, vec4(0, 0, 0, 1));
+
+    return vec4(p[0], p[1], p[2], 1);
+}
+
+function getWorldDirection(scene, name) {
+    const target = find(scene, name);
+    if (!target) return null;
+
+    const chain = [];
+    for (let n = target; n !== null; n = n.parent) {
+        chain.push(n);
+    }
+
+    let M = mat4();
+    for (let i = chain.length - 1; i >= 0; i--) {
+        M = mult(M, transform(chain[i]));
+    }
+
+    // Local positive X is the headlight's forward direction.
+    const d = mult(M, vec4(0, -1, 0, 0));
+
+    return vec3(d[0], d[1], d[2]);
+}
+
 
 function deg2rad(degrees) {
     return degrees * Math.PI / 180;
@@ -223,7 +270,6 @@ function getSunDirection() {
 // ---------------------------------------------------------------------------
 
 export function renderViews(gl, program, scene, canvas, drawPrimitive) {
-
     const width = canvas.width;
     const height = canvas.height;
 
@@ -290,6 +336,75 @@ export function renderViews(gl, program, scene, canvas, drawPrimitive) {
             V
         );
 
+        const headlightRight = getWorldPosition(scene, "headlight_r");
+        const headlightLeft = getWorldPosition(scene, "headlight_l");
+        const rightCamera = mult(V, headlightRight);
+        const leftCamera = mult(V, headlightLeft);
+
+        const rightWorldDir = getWorldDirection(scene, "headlight_r");
+        const leftWorldDir = getWorldDirection(scene, "headlight_l");
+
+        const rightCameraDir = mult(
+            V, vec4(rightWorldDir[0], rightWorldDir[1], rightWorldDir[2], 0)
+        );
+
+        const leftCameraDir = mult(
+            V, vec4(leftWorldDir[0], leftWorldDir[1], leftWorldDir[2], 0)
+        );
+
+        gl.useProgram(program);
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_headlight_positions[0]"),
+            vec3(rightCamera[0], rightCamera[1], rightCamera[2])
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_headlight_positions[1]"),
+            vec3(leftCamera[0], leftCamera[1], leftCamera[2])
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_headlight_ambient"),
+            vec3(0.05, 0.05, 0.05)
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_headlight_diffuse"),
+            vec3(1.0, 1.0, 0.85)
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_headlight_specular"),
+            vec3(1.0, 1.0, 1.0)
+        );
+
+        gl.uniform1f(
+            gl.getUniformLocation(program, "u_headlight_cutoff"),
+            Math.cos(15 * Math.PI / 180)
+        );
+
+        gl.uniform1f(
+            gl.getUniformLocation(program, "u_headlight_outer_cutoff"),
+            Math.cos(22 * Math.PI / 180)
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_headlight_directions[0]"),
+            vec3(rightCameraDir[0], rightCameraDir[1], rightCameraDir[2])
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_headlight_directions[1]"),
+            vec3(leftCameraDir[0], leftCameraDir[1], leftCameraDir[2])
+        );
+
+        gl.uniform1f(
+            gl.getUniformLocation(program, "u_headlight_range"),
+            8.0
+        );
+
+        
         // Sun direction in world coordinates.
         const sunWorld = getSunDirection();
 
@@ -304,9 +419,6 @@ export function renderViews(gl, program, scene, canvas, drawPrimitive) {
                 0
             )
         );
-
-        // Send the Sun direction to the fragment shader.
-        gl.useProgram(program);
 
         gl.uniform3fv(
             gl.getUniformLocation(program, "u_sun_direction"),
