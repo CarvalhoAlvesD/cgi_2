@@ -39,7 +39,10 @@ import {
     node,
     leaf,
     find,
-    count_primitives
+    count_primitives,
+    world_position,
+    to_local,
+    reparent
 } from "./scenegraph.js";
 
 /** @type {HTMLCanvasElement} */
@@ -70,11 +73,13 @@ let speed = 2;
 const GROUND_Y = 0.4;
 const GROUND_THICKNESS = 0.1;
 const ROCK_HEIGHT_RATIO = 0.7; // gives ellipsoidal rocks (more vogue)
+const GRAB_DISTANCE = 0.25;
 
 const COLOR_ROVER = [0.8, 0.8, 0.8, 1];
 //-------------------------------------------------------------------------------------------SO I CAN SEE BETTER
 let isClosed = false;
-
+let heldRock = null;
+let samplesInBin = 0;
 // ---------------------------------------------------------------------------
 // SCENE CONSTRUCTION
 // ---------------------------------------------------------------------------
@@ -314,7 +319,8 @@ function build_arm(){
                                     leaf("finger2","cube", [0,0,0,1],{
                                         s : [0.05, 0.25, 0.05],
                                         t : [0,0.125,-0.25]
-                                    })
+                                    }),
+                                    node("tool", {s: [1, 1, 1]}),
                                    
                                 ])
                             ])
@@ -400,7 +406,78 @@ function build_scene() {
 
 
 
+//--------------------------------------------------------
+//   ROCKS FINDING
+//---------------------------------------------------------
+function findClosestRock() {
 
+    const tool = find(scene, "tool");
+    const rocksNode = find(scene, "rocks");
+
+    const toolPosition = world_position(tool);
+
+    let closestRock = null;
+    let closestDistance = Infinity;
+
+    for (const rock of rocksNode.children) {
+
+        const rockPosition = world_position(rock);
+
+        const dx = rockPosition[0] - toolPosition[0];
+        const dy = rockPosition[1] - toolPosition[1];
+        const dz = rockPosition[2] - toolPosition[2];
+
+        const distance = Math.sqrt(
+            dx * dx +
+            dy * dy +
+            dz * dz
+        );
+
+        if (distance < closestDistance) {
+            closestDistance = distance;
+            closestRock = rock;
+        }
+    }
+
+    return {
+        rock: closestRock,
+        distance: closestDistance
+    };
+}
+
+function canGrabRock() {
+
+    const result = findClosestRock();
+
+    return result.rock !== null &&
+           result.distance < GRAB_DISTANCE;
+}
+
+function isInsideBin(point) {
+
+    const length = 0.8;
+    const width = 0.8;
+    const height = 0.45;
+    const thickness = 0.005;
+
+    const minX = -length / 2 + thickness;
+    const maxX =  length / 2 - thickness;
+
+    const minZ = -width / 2 + thickness;
+    const maxZ =  width / 2 - thickness;
+
+    const minY = -height / 2 + thickness;
+    const maxY =  height / 2;
+
+    return (
+        point[0] >= minX &&
+        point[0] <= maxX &&
+        point[1] >= minY &&
+        point[1] <= maxY &&
+        point[2] >= minZ &&
+        point[2] <= maxZ
+    );
+}
 
 // ---------------------------------------------------------------------------
 // INPUT
@@ -423,25 +500,142 @@ function on_key(key) {
             // Wireframe / solid / both.
             // Display mode can be added here later.
             break;
-        case 'p':
-            const finger1 = find(scene,"finger1");
-            const finger2 = find(scene,"finger2");
+       case 'p': {
 
-            if(isClosed){
-                finger1.transform.translation[2] += 0.3;
-                finger2.transform.translation[2] -= 0.3;
-                isClosed = false;
-            }else{
-                finger1.transform.translation[2] -= 0.3;
-                finger2.transform.translation[2] += 0.3;
-                isClosed = true;
+        const finger1 = find(scene, "finger1");
+        const finger2 = find(scene, "finger2");
+
+        // ------------------------------------------------
+        // GRAB
+        // ------------------------------------------------
+        if (!isClosed) {
+
+            // Close gripper
+            finger1.transform.translation[2] -= 0.3;
+            finger2.transform.translation[2] += 0.3;
+
+            isClosed = true;
+
+            // Find the closest rock
+            const result = findClosestRock();
+
+            // Check if there is a rock close enough
+            if (result.rock !== null &&
+                result.distance < GRAB_DISTANCE) {
+
+                const tool = find(scene, "tool");
+
+                // Move the rock to the tool
+                reparent(result.rock, tool);
+
+                // Snap the rock to the centre of the gripper
+                result.rock.matrix = null;
+                result.rock.transform.translation = [0, 0, 0];
+                result.rock.transform.rotation = [0, 0, 0];
+
+                // Remember which rock we are holding
+                heldRock = result.rock;
+
+                console.log("Grabbed:", heldRock.name);
+
+            } else {
+
+                console.log("No rock close enough.");
             }
+
+        // ------------------------------------------------
+        // RELEASE
+        // ------------------------------------------------
+        } else {
+
+            // Open gripper
+            finger1.transform.translation[2] += 0.3;
+            finger2.transform.translation[2] -= 0.3;
+
+            isClosed = false;
+
+            // Only do something if we are holding a rock
+            if (heldRock !== null) {
+
+                const bin = find(scene, "receptacle");
+                const tool = find(scene, "tool");
+
+                // Get tool position in world coordinates
+                const toolPosition = world_position(tool);
+
+                // Convert tool position to bin coordinates
+                const toolInBin = to_local(
+                    bin,
+                    vec4(
+                        toolPosition[0],
+                        toolPosition[1],
+                        toolPosition[2],
+                        1
+                    )
+                );
+
+                // --------------------------------------------
+                // DROP INSIDE BIN
+                // --------------------------------------------
+                if (isInsideBin(toolInBin)) {
+
+                    console.log("Dropping in bin");
+
+                    // Make the bin the new parent
+                    reparent(heldRock, bin);
+
+                    // Use normal transform instead of reparent matrix
+                    heldRock.matrix = null;
+
+                    // Place rock on the bottom of the bin
+                    heldRock.transform.translation = [
+                        toolInBin[0],
+                        -0.18,
+                        toolInBin[2]
+                    ];
+
+                    heldRock.transform.rotation = [0, 0, 0];
+
+                    // Increase sample counter
+                    samplesInBin++;
+                    updateSampleCount();
+
+                // --------------------------------------------
+                // DROP ON GROUND
+                // --------------------------------------------
+                } else {
+
+                    console.log("Dropping on ground");
+
+                    const root = find(scene, "root");
+
+                    // Make root the new parent
+                    reparent(heldRock, root);
+
+                    // Use normal transform
+                    heldRock.matrix = null;
+
+                    // Place the rock on the ground
+                    heldRock.transform.translation = [
+                        toolPosition[0],
+                        GROUND_Y + heldRock.transform.scale[1] / 2,
+                        toolPosition[2]
+                    ];
+
+                    heldRock.transform.rotation = [0, 0, 0];
+                }
+
+                // We are no longer holding a rock
+                heldRock = null;
+            }
+        }
+
+        break;
+    }
         case 'z':
             reset_arm();
             break;
            
-
-
     }   
 }
 
@@ -486,20 +680,20 @@ function update(dt) {
 
     // Main arm: Z axis, 0 to +90
     if (held.has('u')) {
-        changeJointAngle("shoulder_ref", 2, turningSpeed * dt, -90, 25);
+        changeJointAngle("shoulder_ref", 2, turningSpeed * dt, -100, 25);
     }
 
     if (held.has('j')) {
-        changeJointAngle("shoulder_ref", 2, -turningSpeed * dt, -90, 25);
+        changeJointAngle("shoulder_ref", 2, -turningSpeed * dt, -100, 25);
     }
 
     // Forearm: Z axis, -45 to +30
     if (held.has('i')) {
-        changeJointAngle("elbow_ref", 2, turningSpeed * dt, -45, 30);
+        changeJointAngle("elbow_ref", 2, turningSpeed * dt, -60, 60);
     }
 
     if (held.has('k')) {
-        changeJointAngle("elbow_ref", 2, -turningSpeed * dt, -35, 30);
+        changeJointAngle("elbow_ref", 2, -turningSpeed * dt, -60, 60);
     }
 
     // ---------------------------------------------------
