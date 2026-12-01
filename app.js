@@ -318,6 +318,12 @@ function build_arm() {
                                     leaf("wrist", "sphere", [0, 0, 0, 1], {
                                         s: [0.07, 0.07, 0.07]
                                     }),
+                                    
+                                    leaf("wrist_light", "cylinder", [1, 1, 0.7, 1], {
+                                        t: [0, 0, 0],
+                                        r: [90, 0, 0],
+                                        s: [0.07, 0.1, 0.1]
+                                    }),
 
                                     node("claw_ref", {}, [
                                         leaf("claw_base", "cube", [0, 0, 0, 1], {
