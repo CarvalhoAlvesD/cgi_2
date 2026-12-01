@@ -32,8 +32,23 @@
         9 - Perspective<br>
         R - Reset<br>
         Space - Wireframe / Solid<br>
+        F - Sun rise<br>
+        C - Sun descends<br>
+        V - Rotate sun left<br>
+        B - Rotate sun right<br>
+        ENTER - hide legend<br>
         Mouse wheel - Zoom
     </div>
+    <script>
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            const menu = document.getElementById("help-menu");
+
+            menu.style.display =
+                menu.style.display === "none" ? "block" : "none";
+        }
+    });
+    </script>
 </body>
 
 </html>
