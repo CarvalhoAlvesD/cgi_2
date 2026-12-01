@@ -25,12 +25,21 @@ export const viewSettings = {
     fourViews: true,
     selectedView: 0,
     perspective: false,
-    zoom: 6,
+    zoom: 4,
     theta: 45,
-    gamma: 25
+    gamma: 25,
+    sunElevation: 45,
+    sunAzimuth: 45,
+    sunStep: 5
 };
 
 let axonometricPreset = 0;
+
+const axonometricNames = [
+    "Isometric",
+    "Dimetric",
+    "Trimetric"
+];
 
 const axonometricPresets = [
     { theta: 45, gamma: 25 }, // Isometric
@@ -70,48 +79,60 @@ const mainViews = [
 // ---------------------------------------------------------------------------
 // HELPERS
 // ---------------------------------------------------------------------------
+// Get a node's world position
 function getWorldPosition(scene, name) {
-
     const target = find(scene, name);
 
     if (!target) return null;
 
-    // Collect the node and all its parents.
     const chain = [];
 
     for (let n = target; n !== null; n = n.parent) {
         chain.push(n);
     }
 
-    // Build the transformation from local to world coordinates.
     let M = mat4();
 
     for (let i = chain.length - 1; i >= 0; i--) {
         M = mult(M, transform(chain[i]));
     }
 
-    // The origin of the headlight node is its light position.
     const p = mult(M, vec4(0, 0, 0, 1));
 
     return vec4(p[0], p[1], p[2], 1);
 }
 
-function getWorldDirection(scene, name) {
+// Get a node's world direction
+function getWorldDirection(
+    scene,
+    name,
+    localDirection = [0, -1, 0]
+) {
     const target = find(scene, name);
+
     if (!target) return null;
 
     const chain = [];
+
     for (let n = target; n !== null; n = n.parent) {
         chain.push(n);
     }
 
     let M = mat4();
+
     for (let i = chain.length - 1; i >= 0; i--) {
         M = mult(M, transform(chain[i]));
     }
 
-    // Local positive X is the headlight's forward direction.
-    const d = mult(M, vec4(0, -1, 0, 0));
+    const d = mult(
+        M,
+        vec4(
+            localDirection[0],
+            localDirection[1],
+            localDirection[2],
+            0
+        )
+    );
 
     return vec3(d[0], d[1], d[2]);
 }
@@ -251,18 +272,107 @@ function drawScene(gl, program, scene, V, P, drawPrimitive) {
 // SUN
 // ---------------------------------------------------------------------------
 
-let sunElevation = 0;
-let sunAzimuth = 0;
-
 function getSunDirection() {
-    const e = deg2rad(sunElevation);
-    const a = deg2rad(sunAzimuth);
+    const e = deg2rad(viewSettings.sunElevation);
+    const a = deg2rad(viewSettings.sunAzimuth);
 
     return vec3(
         Math.cos(e) * Math.cos(a),
         Math.sin(e),
         Math.cos(e) * Math.sin(a)
     );
+}
+
+function updateViewLabels(canvas, indices, viewports) {
+
+    // Create the overlay the first time this function is called.
+    let overlay = document.getElementById("view-label-overlay");
+
+    if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "view-label-overlay";
+
+        Object.assign(overlay.style, {
+            position: "fixed",
+            inset: "0",
+            pointerEvents: "none",
+            zIndex: "1000"
+        });
+
+        document.body.appendChild(overlay);
+    }
+
+    // Remove old labels.
+    overlay.innerHTML = "";
+
+    const rect = canvas.getBoundingClientRect();
+
+    const scaleX = rect.width / canvas.width;
+    const scaleY = rect.height / canvas.height;
+
+    for (const i of indices) {
+
+        const viewport = viewSettings.fourViews
+            ? viewports[i]
+            : [0, 0, canvas.width, canvas.height];
+
+        const [x, y, w, h] = viewport;
+
+        let labelText = "";
+
+        if (i === 0) {
+            labelText = `Front (${viewSettings.perspective ? "perspective" : "parallel"})`;
+        }
+
+        else if (i === 1) {
+            labelText = `Left (${viewSettings.perspective ? "perspective" : "parallel"})`;
+        }
+
+        else if (i === 2) {
+            labelText = `Top (${viewSettings.perspective ? "perspective" : "parallel"})`;
+        }
+
+        else if (i === 3) {
+
+            const theta = viewSettings.theta;
+            const gamma = viewSettings.gamma;
+
+            // Axonometric direction components.
+            const t = deg2rad(theta);
+            const g = deg2rad(gamma);
+
+            const vx = Math.cos(g) * Math.cos(t);
+            const vy = Math.sin(g);
+            const vz = Math.cos(g) * Math.sin(t);
+
+            const labelName = axonometricNames[axonometricPreset];
+
+            labelText =
+                `Axonometric - ${labelName} | ` +
+                `θ = ${theta.toFixed(1)}° | ` +
+                `γ = ${gamma.toFixed(1)}° | ` +
+                `(${vx.toFixed(2)} : ${vy.toFixed(2)} : ${vz.toFixed(2)})`;
+        }
+
+        const label = document.createElement("div");
+
+        label.textContent = labelText;
+
+        Object.assign(label.style, {
+            position: "absolute",
+            left: `${rect.left + x * scaleX + 10}px`,
+            top: `${rect.top + (canvas.height - y - h) * scaleY + 10}px`,
+            color: "white",
+            background: "rgba(0, 0, 0, 0.65)",
+            padding: "5px 8px",
+            borderRadius: "4px",
+            fontFamily: "monospace",
+            fontSize: "13px",
+            whiteSpace: "nowrap"
+        });
+
+        overlay.appendChild(label);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -279,6 +389,8 @@ export function renderViews(gl, program, scene, canvas, drawPrimitive) {
     const indices = viewSettings.fourViews
         ? [0, 1, 2, 3]
         : [viewSettings.selectedView];
+
+    updateViewLabels(canvas, indices, viewports);
 
 
     // Clear the entire canvas.
@@ -336,8 +448,53 @@ export function renderViews(gl, program, scene, canvas, drawPrimitive) {
             V
         );
 
+        // Wrist work light position in world coordinates
+        const worklightWorld = getWorldPosition(scene, "wrist_light");
+
+        // Wrist work light direction in world coordinates
+        const worklightWorldDir = getWorldDirection(
+            scene,
+            "wrist_light",
+            [0, 0, -1]
+        );
+
+        // Transform position into this camera's coordinates
+        const worklightCamera = mult(V, worklightWorld);
+
+        // Transform direction into this camera's coordinates
+        const worklightCameraDir = mult(
+            V,
+            vec4(
+                worklightWorldDir[0],
+                worklightWorldDir[1],
+                worklightWorldDir[2],
+                0
+            )
+        );
+
         const headlightRight = getWorldPosition(scene, "headlight_r");
         const headlightLeft = getWorldPosition(scene, "headlight_l");
+
+        // Find the rover's world transformation.
+        const rover = find(scene, "rover");
+        const roverMatrix = transform(rover);
+
+        // Offset the virtual lights in rover-local coordinates.
+        const lightOffset = -1;
+
+        const offset = mult(
+            roverMatrix,
+            vec4(lightOffset, 0, 0, 0)
+        );
+
+        headlightRight[0] += offset[0];
+        headlightRight[1] += offset[1];
+        headlightRight[2] += offset[2];
+
+        headlightLeft[0] += offset[0];
+        headlightLeft[1] += offset[1];
+        headlightLeft[2] += offset[2];
+
         const rightCamera = mult(V, headlightRight);
         const leftCamera = mult(V, headlightLeft);
 
@@ -401,8 +558,57 @@ export function renderViews(gl, program, scene, canvas, drawPrimitive) {
 
         gl.uniform1f(
             gl.getUniformLocation(program, "u_headlight_range"),
-            8.0
+            50.0
         );
+
+        gl.uniform3fv(
+        gl.getUniformLocation(program, "u_worklight_position"),
+            vec3(
+                worklightCamera[0],
+                worklightCamera[1],
+                worklightCamera[2]
+            )
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_worklight_direction"),
+            vec3(
+                worklightCameraDir[0],
+                worklightCameraDir[1],
+                worklightCameraDir[2]
+            )
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_worklight_ambient"),
+            vec3(0.02, 0.02, 0.02)
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_worklight_diffuse"),
+            vec3(1.0, 0.9, 0.7)
+        );
+
+        gl.uniform3fv(
+            gl.getUniformLocation(program, "u_worklight_specular"),
+            vec3(1.0, 1.0, 1.0)
+        );
+
+        gl.uniform1f(
+            gl.getUniformLocation(program, "u_worklight_cutoff"),
+            Math.cos(20 * Math.PI / 180)
+        );
+
+        gl.uniform1f(
+            gl.getUniformLocation(program, "u_worklight_outer_cutoff"),
+            Math.cos(30 * Math.PI / 180)
+        );
+
+        gl.uniform1f(
+            gl.getUniformLocation(program, "u_worklight_range"),
+            15.0
+        );
+
 
         
         // Sun direction in world coordinates.
@@ -443,6 +649,8 @@ export function renderViews(gl, program, scene, canvas, drawPrimitive) {
             gl.getUniformLocation(program, "u_sun_specular"),
             vec3(0.5, 0.5, 0.5)
         );
+
+        
 
         // Calculate projection for this viewport.
         const P = projectionMatrix(aspect);
@@ -553,6 +761,30 @@ export function onViewKey(key) {
                 pan[1] = 0;
             })
 
+            break;
+
+        case "f":
+            viewSettings.sunElevation = Math.min(
+                90,
+                viewSettings.sunElevation + viewSettings.sunStep
+            );
+            break;
+
+        case "c":
+            viewSettings.sunElevation = Math.max(
+                0,
+                viewSettings.sunElevation - viewSettings.sunStep
+            );
+            break;
+        
+        case "v":
+            viewSettings.sunAzimuth = 
+                (viewSettings.sunAzimuth - viewSettings.sunStep + 360) % 360;
+            break;
+        
+        case "b":
+            viewSettings.sunAzimuth = 
+                (viewSettings.sunAzimuth + viewSettings.sunStep) % 360;
             break;
     }
 }

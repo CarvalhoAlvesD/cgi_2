@@ -20,6 +20,16 @@ uniform float u_headlight_cutoff;
 uniform float u_headlight_outer_cutoff;
 uniform float u_headlight_range;
 
+// wrist work light
+uniform vec3 u_worklight_position;
+uniform vec3 u_worklight_direction;
+uniform vec3 u_worklight_ambient;
+uniform vec3 u_worklight_diffuse;
+uniform vec3 u_worklight_specular;
+uniform float u_worklight_cutoff;
+uniform float u_worklight_outer_cutoff;
+uniform float u_worklight_range;
+
 // Materials
 uniform vec3 u_Ka;
 uniform vec3 u_Kd;
@@ -100,13 +110,13 @@ void main() {
 
 
     // Headlight 2
-        vec3 L2 = normalize(u_headlight_positions[0] - v_position);
+        vec3 L2 = normalize(u_headlight_positions[1] - v_position);
         float distance2 = length(u_headlight_positions[1] - v_position);
         vec3 D2 = normalize(u_headlight_directions[1]);
 
-        float theta2 = dot(-L1, D1);
+        float theta2 = dot(-L2, D2);
         float intensity2 = clamp(
-            (theta1 - u_headlight_outer_cutoff) / 
+            (theta2 - u_headlight_outer_cutoff) / 
             (u_headlight_cutoff - u_headlight_outer_cutoff),
             0.0, 1.0
         );
@@ -117,22 +127,59 @@ void main() {
         attenuation2 *= max(1.0 - distance2 / u_headlight_range, 0.0);
         intensity2 *= attenuation2;
 
-        float diff2 = max(dot(N, L1), 0.0) * intensity1;
+        float diff2 = max(dot(N, L2), 0.0) * intensity2;
 
-        vec3 R2 = reflect(-L1, N);
+        vec3 R2 = reflect(-L2, N);
         float spec2 = 0.0;
-        if (diff1 > 0.0) spec1 = pow(max(dot(R1, V), 0.0), u_shininess);
+        if (diff2 > 0.0) spec2 = pow(max(dot(R2, V), 0.0), u_shininess);
         vec3 headlight2 =
             u_headlight_ambient * u_Ka * intensity2 +
             u_headlight_diffuse * u_Kd * diff2 +
             u_headlight_specular * u_Ks * spec2;    
 
     // Combine all lighting components
-    vec3 lighting = ambient + diffuse + specular + headlight1 + headlight2;
+    vec3 LW = normalize(u_worklight_position - v_position);
+    float distanceW = length(u_worklight_position - v_position);
+    vec3 DW = normalize(u_worklight_direction);
+
+    float thetaW = dot(-LW, DW);
+
+    float intensityW = clamp(
+        (thetaW - u_worklight_outer_cutoff) /
+        (u_worklight_cutoff - u_worklight_outer_cutoff),
+        0.0, 1.0
+    );
+
+    float attenuationW = 1.0 / (
+        1.0 + 0.15 * distanceW + 0.08 * distanceW * distanceW
+    );
+
+    attenuationW *= max(
+        1.0 - distanceW / u_worklight_range,
+        0.0
+    );
+
+    intensityW *= attenuationW;
+
+    float diffW = max(dot(N, LW), 0.0) * intensityW;
+
+    vec3 RW = reflect(-LW, N);
+    float specW = 0.0;
+
+    if (diffW > 0.0) specW = pow(max(dot(RW, V), 0.0), u_shininess);
+
+    vec3 worklight =
+        u_worklight_ambient * u_Ka * intensityW +
+        u_worklight_diffuse * u_Kd * diffW +
+        u_worklight_specular * u_Ks * specW;
+
+    vec3 lighting = ambient + diffuse + specular + headlight1 + headlight2 + worklight;
 
     // Apply object colour
     vec3 final_color = lighting * u_color.rgb;
 
     frag_color = vec4(final_color, u_color.a);
+
+    
 
 }

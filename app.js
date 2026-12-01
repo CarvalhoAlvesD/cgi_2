@@ -67,6 +67,8 @@ let turningSpeed = 80;
 let turningAngle = 0;
 let resettingWheels = false;
 
+let displayMode = "solid";
+
 let wd = 0.5;
 let speed = 2;
 
@@ -281,57 +283,69 @@ function build_mast() {
 
 // Tabed a lot but it is how the arm works so yhea, not mutch to be done
 // poin
-function build_arm(){
 
+function build_arm() {
     return node("grapler", {}, [
-        node("base_ref", {t : [1.25,0,0]}, [
-            leaf("base", "cylinder", [0, 0, 0, 1],{
-                s : [0.2,0.2,0.2]
+        node("base_ref", { t: [1.25, 0, 0] }, [
+            leaf("base", "cylinder", [0, 0, 0, 1], {
+                s: [0.2, 0.2, 0.2]
             }),
-            node("shoulder_point",{t : [0.1,0.1,0]},[
+
+            node("shoulder_point", { t: [0.1, 0.1, 0] }, [
                 node("shoulder_ref", {}, [
-                    leaf("shoulder","sphere", [0, 0, 0, 1],{
-                        s : [0.1,0.1,0.1]
-                    }),
-                    leaf("arm", "cube", COLOR_ROVER,{
-                        s : [0.08, 0.5, 0.08],
-                        t : [0,0.25,0]
+                    leaf("shoulder", "sphere", [0, 0, 0, 1], {
+                        s: [0.1, 0.1, 0.1]
                     }),
 
-                    node("elbow_point",{t : [0,0.5,0]}, [
-                        node("elbow_ref", {},[
-                            leaf("elbow","sphere", [0, 0, 0, 1],{
-                                s : [0.1,0.1,0.1]
+                    leaf("arm", "cube", COLOR_ROVER, {
+                        s: [0.08, 0.5, 0.08],
+                        t: [0, 0.25, 0]
+                    }),
+
+                    node("elbow_point", { t: [0, 0.5, 0] }, [
+                        node("elbow_ref", {}, [
+                            leaf("elbow", "sphere", [0, 0, 0, 1], {
+                                s: [0.1, 0.1, 0.1]
                             }),
-                            leaf("forearm","cube", COLOR_ROVER,{
-                                s : [0.08, 0.5, 0.08],
-                                t : [0,0.25,0]
+
+                            leaf("forearm", "cube", COLOR_ROVER, {
+                                s: [0.08, 0.5, 0.08],
+                                t: [0, 0.25, 0]
                             }),
-                            node("claw_point",{t : [0,0.55,0]}, [
-                                node("claw_ref",{}, [
-                                    leaf("claw_base","cube", [0, 0, 0, 1],{
-                                    s : [0.08, 0.08, 0.6]
+
+                            node("claw_point", { t: [0, 0.55, 0] }, [
+                                node("wrist_ref", {}, [
+                                    leaf("wrist", "sphere", [0, 0, 0, 1], {
+                                        s: [0.07, 0.07, 0.07]
                                     }),
-                                    leaf("finger1","cube", [0, 0, 0, 1],{
-                                        s : [0.05, 0.25, 0.05],
-                                        t : [0,0.125,0.25]
-                                    }),
-                                    leaf("finger2","cube", [0,0,0,1],{
-                                        s : [0.05, 0.25, 0.05],
-                                        t : [0,0.125,-0.25]
-                                    }),
-                                    node("tool", {s: [1, 1, 1]}),
-                                   
+
+                                    node("claw_ref", {}, [
+                                        leaf("claw_base", "cube", [0, 0, 0, 1], {
+                                            s: [0.08, 0.08, 0.6]
+                                        }),
+
+                                        leaf("finger1", "cube", [0, 0, 0, 1], {
+                                            s: [0.05, 0.25, 0.05],
+                                            t: [0, 0.125, 0.25]
+                                        }),
+
+                                        leaf("finger2", "cube", [0, 0, 0, 1], {
+                                            s: [0.05, 0.25, 0.05],
+                                            t: [0, 0.125, -0.25]
+                                        }),
+
+                                        node("tool", { s: [1, 1, 1] })
+                                    ])
                                 ])
                             ])
                         ])
-                    
                     ])
                 ])
             ])
         ])
     ]);
 }
+
 
 function reset_arm() {
     find(scene, "shoulder_point").transform.rotation = [0, 0, 0];
@@ -341,6 +355,7 @@ function reset_arm() {
     // Also open the gripper
     find(scene, "finger1").transform.translation[2] = 0.25;
     find(scene, "finger2").transform.translation[2] = -0.25;
+    find(scene, "wrist_ref").transform.rotation = [0, 0, 0];
 
     isClosed = false;
 }
@@ -497,8 +512,9 @@ function on_key(key) {
     switch (key) {
 
         case ' ':
-            // Wireframe / solid / both.
-            // Display mode can be added here later.
+            if (displayMode === "solid") displayMode = "wireframe";
+            else if (displayMode === "wireframe") displayMode = "both";
+            else displayMode = "solid";
             break;
        case 'p': {
 
@@ -694,6 +710,15 @@ function update(dt) {
 
     if (held.has('k')) {
         changeJointAngle("elbow_ref", 2, -turningSpeed * dt, -60, 60);
+    }
+
+    // Wrist rotation
+    if (held.has('o')) {
+        changeJointAngle("wrist_ref", 2, turningSpeed * dt, -90, 90);
+    }
+
+    if (held.has('l')) {
+        changeJointAngle("wrist_ref", 2, -turningSpeed * dt, -90, 90);
     }
 
     // ---------------------------------------------------
@@ -1021,12 +1046,15 @@ function draw_primitive(primitive, mv) {
         gl.getUniformLocation(program, "u_shininess"),
         material.shininess
     );
+    
+    const geometry = PRIMITIVES[primitive.geometry];
 
-    PRIMITIVES[primitive.geometry].draw(
-        gl,
-        program,
-        gl.TRIANGLES
-    );
+    if (displayMode === "solid") geometry.draw(gl, program, gl.TRIANGLES);
+    else if (displayMode === "wireframe") geometry.draw(gl, program, gl.LINES);
+    else if (displayMode === "both") {
+        geometry.draw(gl, program, gl.TRIANGLES);
+        geometry.draw(gl, program, gl.LINES);
+    }
 }
 
 
