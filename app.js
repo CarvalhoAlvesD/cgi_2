@@ -19,15 +19,8 @@ import {
     normalMatrix
 } from "./libs/MV.js";
 
-import {
-    viewSettings,
-    renderViews,
-    onViewKey,
-    onViewWheel,
-    onViewPanStart,
-    onViewPanMove,
-    onViewPanEnd
-} from "./libs/views.js";
+import { renderViews, onViewKey, onViewWheel } from "./libs/views.js";
+import { onLightKey } from "./lights.js";
 
 import * as CUBE from "./libs/objects/cube.js";
 import * as SPHERE from "./libs/objects/sphere.js";
@@ -70,6 +63,7 @@ let resettingWheels = false;
 let displayMode = "solid";
 
 let wd = 0.5;
+const MAX_STEER = 35; // degrees, as in the project description
 let speed = 2;
 
 const GROUND_Y = 0.4;
@@ -135,7 +129,7 @@ function build_rocks() {
             // assign each rock their id for later usage (picking them up)
             leaf(`rock_${i}`, "sphere", [0.22, 0.22, 0.22, 1], {
 
-                t: [x, GROUND_Y + height * 0.7 / 2, z],
+                t: [x, GROUND_Y + height / 2, z],
                 r: [0, rotation, 0],
                 s: [scale, scale * 0.7, scale]
             })
@@ -434,13 +428,22 @@ function findClosestRock() {
 
     const tool = find(scene, "tool");
     const rocksNode = find(scene, "rocks");
+    const root = find(scene, "root");
 
     const toolPosition = world_position(tool);
 
     let closestRock = null;
     let closestDistance = Infinity;
 
-    for (const rock of rocksNode.children) {
+    // Rocks lying on the ground: the original ones (under "rocks") and the
+    // ones that were dropped back on the ground (they are moved under the root).
+    // Rocks in the bin are children of the bin, so they are not candidates.
+    const groundRocks = [
+        ...rocksNode.children,
+        ...root.children.filter(c => c.name.startsWith("rock_"))
+    ];
+
+    for (const rock of groundRocks) {
 
         const rockPosition = world_position(rock);
 
@@ -500,6 +503,15 @@ function isInsideBin(point) {
     );
 }
 
+// Shows how many samples are in the bin (the <div id="sample-count"> in index.html)
+function updateSampleCount() {
+    const label = document.getElementById("sample-count");
+
+    if (label) {
+        label.textContent = `Samples in bin: ${samplesInBin}`;
+    }
+}
+
 // ---------------------------------------------------------------------------
 // INPUT
 // ---------------------------------------------------------------------------
@@ -512,8 +524,10 @@ const held = new Set();
 
 function on_key(key) {
 
-    // Camera and projection controls are handled by libs/views.js.
+    // Camera and projection controls are handled by libs/views.js,
+    // the sun's controls by lights.js.
     onViewKey(key);
+    onLightKey(key);
 
     switch (key) {
 
@@ -610,9 +624,11 @@ function on_key(key) {
                     heldRock.matrix = null;
 
                     // Place rock on the bottom of the bin
+                    const binFloor = -0.45 / 2 + 0.005;   // top of the bin's bottom plate
+
                     heldRock.transform.translation = [
                         toolInBin[0],
-                        -0.18,
+                        binFloor + heldRock.transform.scale[1] / 2,
                         toolInBin[2]
                     ];
 
@@ -783,12 +799,12 @@ function update(dt) {
 
     } else {
 
-        if (held.has('a') && turningAngle < 45) {
-            turningAngle = Math.min(45, turningAngle + turningSpeed * dt);
+        if (held.has('a') && turningAngle < MAX_STEER) {
+            turningAngle = Math.min(MAX_STEER, turningAngle + turningSpeed * dt);
         }
 
-        if (held.has('d') && turningAngle > -45) {
-            turningAngle = Math.max(-45, turningAngle - turningSpeed * dt);
+        if (held.has('d') && turningAngle > -MAX_STEER) {
+            turningAngle = Math.max(-MAX_STEER, turningAngle - turningSpeed * dt);
         }
 
         frw.transform.rotation[1] = turningAngle;
@@ -903,53 +919,6 @@ function setup_input() {
         event.preventDefault();
 
     }, { passive: false });
-
-    // --------------------------------
-    // CAMERA PANNING
-    // --------------------------------
-
-    canvas.addEventListener("pointerdown", (event) => {
-
-        if (event.button !== 1) return;
-
-        event.preventDefault();
-
-        const rect = canvas.getBoundingClientRect();
-
-        onViewPanStart(
-            event.clientX - rect.left,
-            event.clientY - rect.top,
-            event.button,
-            rect.width,
-            rect.height
-        );
-
-        canvas.setPointerCapture(event.pointerId);
-    });
-
-
-    canvas.addEventListener("pointermove", (event) => {
-
-        const rect = canvas.getBoundingClientRect();
-
-        onViewPanMove(
-            event.clientX - rect.left,
-            event.clientY - rect.top
-        );
-    });
-
-
-    canvas.addEventListener("pointerup", (event) => {
-
-        if (event.button === 1) {
-            onViewPanEnd();
-        }
-    });
-
-
-    canvas.addEventListener("pointercancel", () => {
-        onViewPanEnd();
-    });
 }
 
 
@@ -992,6 +961,7 @@ function setup(shaders) {
     window.addEventListener("resize", resize);
 
     setup_input();
+    updateSampleCount();
 
 
     // WebGL settings
@@ -1106,3 +1076,4 @@ loadShadersFromURLS([
     "flat.vert",
     "flat.frag"
 ]).then(shaders => setup(shaders));
+ 
