@@ -66,7 +66,7 @@ function getView(i) {
 // Parallel: the distance does not change the size, it only has to be large enough
 // to keep the scene between the near and far planes.
 // Perspective: the distance at which, at the rover, the view shows the same
-// region as the parallel one (half height = zoom), so the size stays the same.
+// as the parallel one (half height = zoom), so the size stays the same.
 function eyeDistance() {
     return viewSettings.perspective
         ? viewSettings.zoom / Math.tan(radians(FOVY / 2))
