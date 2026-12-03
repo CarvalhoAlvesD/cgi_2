@@ -97,7 +97,7 @@ function build_ground() {
             const z = (j + 0.5) * tile_size;
 
             tiles.push(
-                leaf(`tile_${i}_${j}`, "cube", color, {
+                leaf("tile_" + i + "_" + j, "cube", color, {
                     t: [x, GROUND_Y - GROUND_THICKNESS / 2, z],
                     s: [tile_size, GROUND_THICKNESS, tile_size]
                 })
@@ -127,7 +127,7 @@ function build_rocks() {
 
         rocks.push(
             // assign each rock their id for later usage (picking them up)
-            leaf(`rock_${i}`, "sphere", [0.22, 0.22, 0.22, 1], {
+            leaf("rock_" + i, "sphere", [0.22, 0.22, 0.22, 1], {
 
                 t: [x, GROUND_Y + height / 2, z],
                 r: [0, rotation, 0],
@@ -144,11 +144,11 @@ function build_hubcap(name, side) {
     return node(name, {
         t: [0, side * 0.067, 0]
     }, [
-        leaf(`${name}_vertical`, "cube", [0.88, 0.86, 0.80, 1], {
+        leaf(name + "_vertical", "cube", [0.88, 0.86, 0.80, 1], {
             s: [0.05, 0.008, 0.45]
         }),
 
-        leaf(`${name}_horizontal`, "cube", [0.88, 0.86, 0.80, 1], {
+        leaf(name + "_horizontal", "cube", [0.88, 0.86, 0.80, 1], {
             s: [0.45, 0.008, 0.05]
         })
     ]);
@@ -160,12 +160,12 @@ function build_wheel(name, position, geometryName, side) {
         t: position,
         r: [90, 0, 0]
     }, [
-        node(`${name}_spin`, {}, [
+        node(name + "_spin", {}, [
             leaf(geometryName, "cylinder", [0, 0, 0, 1], {
                 s: [wd, 0.12, wd]
             }),
 
-            build_hubcap(`${name}_hubcap`, side)
+            build_hubcap(name + "_hubcap", side)
         ])
     ]);
 }
@@ -508,7 +508,7 @@ function updateSampleCount() {
     const label = document.getElementById("sample-count");
 
     if (label) {
-        label.textContent = `Samples in bin: ${samplesInBin}`;
+        label.textContent = "Samples in bin: " + samplesInBin;
     }
 }
 
