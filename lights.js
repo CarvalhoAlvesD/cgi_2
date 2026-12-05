@@ -15,7 +15,7 @@ const sun = {
 
 export function onLightKey(key) {
     switch (key) {
-        case "f":     // sun up
+        case "n":     // sun up
             sun.elevation = Math.min(90, sun.elevation + sun.step);
             break;
 

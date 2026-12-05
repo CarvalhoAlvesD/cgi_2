@@ -245,33 +245,48 @@ function build_receptacle() {
 }
 
 // mast
+// Mast
 function build_mast() {
     const thickness = 0.1;
     const stalk_height = 1.2;
     const head_height = 0.2;
 
-    return node("mast", {}, [
-        leaf("mast_stalk", "cylinder", COLOR_ROVER, {
-            t: [1, stalk_height / 2, 0.55],
-            s: [thickness, stalk_height, thickness]
-        }),
+    return node("mast", { t: [1, 0, 0.55] }, [
 
-        leaf("mast_head", "cube", [0.1, 0.1, 0.1, 1.0], {
-            t: [1, stalk_height + head_height / 2, 0.55],
-            s: [0.2, head_height, 0.4]
-        }),
+        // Pan joint: rotates the entire mast around Y
+        node("mast_pan", {}, [
 
-        leaf("eye_r", "cylinder", COLOR_ROVER, {
-            t: [1.12, stalk_height + 0.1, 0.45],
-            s: [0.05, 0.01, 0.05],
-            r: [0, 0, 90]
-        }),
+            // Vertical stalk
+            leaf("mast_stalk", "cylinder", COLOR_ROVER, {
+                t: [0, stalk_height / 2, 0],
+                s: [thickness, stalk_height, thickness]
+            }),
 
-        leaf("eye_r", "cylinder", COLOR_ROVER, {
-            t: [1.12, stalk_height + 0.1, 0.65],
-            s: [0.05, 0.01, 0.05],
-            r: [0, 0, 90]
-        }),
+            // Tilt joint at the top of the stalk
+            node("mast_tilt", {
+                t: [0, stalk_height, 0]
+            }, [
+
+                // Camera head
+                leaf("mast_head", "cube", [0.1, 0.1, 0.1, 1.0], {
+                    t: [0, head_height / 2, 0],
+                    s: [0.2, head_height, 0.4]
+                }),
+
+                // Camera lenses
+                leaf("eye_r", "cylinder", COLOR_ROVER, {
+                    t: [0.12, head_height / 2, -0.1],
+                    s: [0.05, 0.01, 0.05],
+                    r: [0, 0, 90]
+                }),
+
+                leaf("eye_l", "cylinder", COLOR_ROVER, {
+                    t: [0.12, head_height / 2, 0.1],
+                    s: [0.05, 0.01, 0.05],
+                    r: [0, 0, 90]
+                })
+            ])
+        ])
     ]);
 }
 
@@ -527,7 +542,7 @@ function on_key(key) {
     // Camera and projection controls are handled by libs/views.js,
     // the sun's controls by lights.js.
     onViewKey(key);
-    onLightKey(key);
+    if (key !== "f") onLightKey(key);
 
     switch (key) {
 
@@ -744,6 +759,30 @@ function update(dt) {
     }
 
     // ---------------------------------------------------
+    // MAST MOVEMENT
+    // ---------------------------------------------------
+
+    const mastSpeed = 60; // degrees per second
+
+    // Pan: rotate around the vertical Y axis
+    if (held.has('f')) {
+        changeJointAngle("mast_pan", 1, mastSpeed * dt, -180, 180);
+    }
+
+    if (held.has('h')) {
+        changeJointAngle("mast_pan", 1, -mastSpeed * dt, -180, 180);
+    }
+
+    // Tilt: rotate around the local Z axis
+    if (held.has('t')) {
+        changeJointAngle("mast_tilt", 2, mastSpeed * dt, -45, 45);
+    }
+
+    if (held.has('g')) {
+        changeJointAngle("mast_tilt", 2, -mastSpeed * dt, -45, 45);
+    }
+
+    // ---------------------------------------------------
     // WHEELS
     // ----------------------------------------------------
 
@@ -768,7 +807,7 @@ function update(dt) {
 
 
     // --------------------------------
-    // 1. STEERING
+    // STEERING
     // --------------------------------
 
     // Start resetting when X is pressed
@@ -814,7 +853,7 @@ function update(dt) {
     }
 
     // --------------------------------
-    // 2. DRIVING
+    // DRIVING
     // --------------------------------
 
     let direction = 0;
@@ -830,7 +869,7 @@ function update(dt) {
 
 
     // --------------------------------
-    // 3. ROTATING THE WHEELS
+    // ROTATING THE WHEELS
     // --------------------------------
 
     for (const name of wheelNames) {
@@ -842,7 +881,7 @@ function update(dt) {
 
 
     // --------------------------------
-    // 4. TURNING THE ROVER
+    // TURNING THE ROVER
     // --------------------------------
 
     const b = 1.25;
