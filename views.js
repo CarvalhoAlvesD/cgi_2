@@ -1,7 +1,7 @@
-import { lookAt, ortho, perspective, flatten, radians } from "./MV.js";
-import * as STACK from "./stack.js";
-import { find, draw } from "../scenegraph.js";
-import { uploadLights } from "../lights.js";
+import { lookAt, ortho, perspective, flatten, radians } from "./libs/MV.js";
+import * as STACK from "./libs/stack.js";
+import { find, draw } from "./scenegraph.js";
+import { uploadLights } from "./lights.js";
 
 
 // ---------------------------------------------------------------------------

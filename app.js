@@ -19,7 +19,7 @@ import {
     normalMatrix
 } from "./libs/MV.js";
 
-import { renderViews, onViewKey, onViewWheel } from "./libs/views.js";
+import { renderViews, onViewKey, onViewWheel } from "./views.js";
 import { onLightKey } from "./lights.js";
 
 import * as CUBE from "./libs/objects/cube.js";
